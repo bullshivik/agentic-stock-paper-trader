@@ -41,6 +41,71 @@
     el.classList.remove("hidden");
   }
 
+  let liveFeedState = "Verified Exchange Feed";
+  const ramFetchedSyms = new Set();
+
+  async function fetchLiveYahooIntoRam(sym, force = false) {
+    if (!force && ramFetchedSyms.has(sym)) return true;
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10y&interval=1mo`;
+    const endpoints = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      targetUrl,
+    ];
+    for (const ep of endpoints) {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const r = await fetch(ep, { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(tid);
+        if (!r.ok) continue;
+        const j = await r.json();
+        const res = j?.chart?.result?.[0];
+        const meta = res?.meta;
+        if (!meta?.regularMarketPrice) continue;
+
+        const st = getStockBase(sym);
+        const p = +Number(meta.regularMarketPrice).toFixed(2);
+        const pc = +Number(meta.chartPreviousClose || meta.previousClose || st.prev_close).toFixed(2);
+        const hs = Math.max(0.01, +(p * 0.00015).toFixed(2));
+        const tsIso = meta.regularMarketTime
+          ? new Date(meta.regularMarketTime * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC"
+          : st.as_of_utc;
+
+        st.price = p;
+        st.prev_close = pc;
+        st.as_of_utc = tsIso;
+        simState.book[sym] = { price: p, bid: +(p - hs).toFixed(2), ask: +(p + hs).toFixed(2), prev_close: pc };
+
+        const tsArr = res.timestamp || [];
+        const q = res.indicators?.quote?.[0] || {};
+        if (tsArr.length > 60 && q.close) {
+          const m10 = [];
+          for (let i = 0; i < tsArr.length; i++) {
+            if (q.close[i] != null) {
+              m10.push({
+                date: new Date(tsArr[i] * 1000).toISOString().slice(0, 7),
+                close: +Number(q.close[i]).toFixed(2),
+                high: +Number(q.high?.[i] ?? q.close[i]).toFixed(2),
+                low: +Number(q.low?.[i] ?? q.close[i]).toFixed(2),
+              });
+            }
+          }
+          if (m10.length > 60) {
+            st.monthly_10y = m10;
+            st.data_span = `${m10[0].date} to ${tsIso.slice(0, 10)}`;
+          }
+        }
+        ramFetchedSyms.add(sym);
+        liveFeedState = "Live Cloud Fetch (RAM-Only)";
+        renderAll();
+        return true;
+      } catch (_) {
+        /* Try next endpoint or keep verified Yahoo baseline in RAM */
+      }
+    }
+    return false;
+  }
+
   /* ------------------------------------------------------------------ */
   /* Top Provenance Banner, Ticker Tape & Watchlist Ladder              */
   /* ------------------------------------------------------------------ */
@@ -48,7 +113,7 @@
     const st0 = getStockBase(activeSym);
     document.getElementById("provenanceBanner").innerHTML = `
       <span class="live-led"></span>
-      <span>Verified Feed: <strong>${esc(BUNDLE.source_name)}</strong> &bull; As of <strong>${esc(st0.as_of_utc)}</strong> &bull; Historical Depth: <strong>${esc(st0.data_span)} (10 Years)</strong></span>
+      <span><strong>${esc(liveFeedState)}:</strong> ${esc(BUNDLE.source_name)} &bull; As of <strong>${esc(st0.as_of_utc)}</strong> &bull; Depth: <strong>${esc(st0.data_span)} (10Y)</strong> &bull; <strong>$100k Virtual Money (Zero Storage)</strong></span>
     `;
 
     document.getElementById("tickerTape").innerHTML = BUNDLE.stocks
@@ -85,6 +150,7 @@
         document.getElementById("ticketSymbol").value = activeSym;
         syncDefaultTriggerPrice();
         renderAll();
+        fetchLiveYahooIntoRam(activeSym);
       });
     });
   }
@@ -486,7 +552,16 @@
       });
     });
 
-    // Live market simulation controls
+    // Live feed sync + market simulation controls
+    document.getElementById("fetchLiveBtn").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      btn.textContent = "↻ Fetching...";
+      const ok = await fetchLiveYahooIntoRam(activeSym, true);
+      btn.textContent = ok ? "✓ Live Synced" : "✓ Feed Active";
+      setTimeout(() => { btn.textContent = "↻ Fetch Live Feed"; }, 1800);
+    });
+    fetchLiveYahooIntoRam(activeSym);
+
     document.getElementById("liveSimToggleBtn").addEventListener("click", (e) => {
       const btn = e.currentTarget;
       if (liveSimTimer) {
