@@ -1,0 +1,417 @@
+{
+  "initial_cash": 100000.0,
+  "cooldown_hours": 24,
+  "default_watchlist": [
+    "NVDA",
+    "MSFT",
+    "AAPL"
+  ],
+  "stocks": [
+    {
+      "symbol": "NVDA",
+      "name": "NVIDIA Corp.",
+      "sector": "Semiconductors & AI",
+      "price": 138.5,
+      "prev_close": 134.8,
+      "pe_ratio": 46.2,
+      "history": [
+        121.4,
+        123.0,
+        124.8,
+        123.5,
+        126.2,
+        127.9,
+        126.4,
+        129.1,
+        130.5,
+        128.8,
+        131.2,
+        132.6,
+        131.9,
+        133.4,
+        135.0,
+        134.1,
+        135.8,
+        136.9,
+        134.8,
+        138.5
+      ],
+      "source": "local_snapshot",
+      "change": 3.7,
+      "change_pct": 2.74,
+      "forecast": {
+        "symbol": "NVDA",
+        "current_price": 138.5,
+        "sma_5": 136.02,
+        "sma_20": 130.29,
+        "daily_drift": 0.7,
+        "horizon_days": 5,
+        "projected_prices": [
+          139.2,
+          139.9,
+          140.6,
+          141.3,
+          142.0
+        ],
+        "target_price": 142.0,
+        "signal": "BULLISH_MOMENTUM"
+      },
+      "explanation": {
+        "symbol": "NVDA",
+        "signal": "BULLISH_MOMENTUM",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**NVDA (NVIDIA Corp.)** trades at **$138.50** (+2.74%) with 5-day SMA **$136.02** vs. 20-day SMA **$130.29** (`BULLISH_MOMENTUM`, 5-day baseline target **$142.00**).\n\n**Filing Evidence:** [NVDA-Q3-BRIEF] Data Center revenue expanded 94% YoY driven by Hopper H200 shipments and initial Blackwell rack-scale ramps. Gross margin held at 74.6%, with management guiding temporary 71-73% gross margin compression during early Blackwell production transitions before recovering in late FY26. [NVDA-RISK-NOTE] Hyperscale cloud providers account for roughly 45% of Data Center revenue. Export licensing restrictions and CoWoS packaging supply remain primary near-term execution risks.",
+        "citations": [
+          "NVDA-Q3-BRIEF",
+          "NVDA-RISK-NOTE"
+        ]
+      }
+    },
+    {
+      "symbol": "MSFT",
+      "name": "Microsoft Corp.",
+      "sector": "Cloud & Enterprise Software",
+      "price": 428.2,
+      "prev_close": 425.1,
+      "pe_ratio": 34.8,
+      "history": [
+        412.0,
+        413.5,
+        415.2,
+        414.0,
+        416.8,
+        418.1,
+        417.5,
+        419.0,
+        420.4,
+        419.2,
+        421.6,
+        422.8,
+        421.9,
+        423.5,
+        424.7,
+        423.8,
+        425.6,
+        426.4,
+        425.1,
+        428.2
+      ],
+      "source": "local_snapshot",
+      "change": 3.1,
+      "change_pct": 0.73,
+      "forecast": {
+        "symbol": "MSFT",
+        "current_price": 428.2,
+        "sma_5": 425.82,
+        "sma_20": 420.46,
+        "daily_drift": 0.7,
+        "horizon_days": 5,
+        "projected_prices": [
+          428.9,
+          429.6,
+          430.3,
+          431.0,
+          431.7
+        ],
+        "target_price": 431.7,
+        "signal": "BULLISH_MOMENTUM"
+      },
+      "explanation": {
+        "symbol": "MSFT",
+        "signal": "BULLISH_MOMENTUM",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**MSFT (Microsoft Corp.)** trades at **$428.20** (+0.73%) with 5-day SMA **$425.82** vs. 20-day SMA **$420.46** (`BULLISH_MOMENTUM`, 5-day baseline target **$431.70**).\n\n**Filing Evidence:** [MSFT-CLOUD-BRIEF] Azure and cloud services grew 33% YoY with AI workloads contributing 12 percentage points of growth. Capital expenditures rose to fund GPU/CPU datacenter capacity while commercial remaining performance obligations reached $259B.",
+        "citations": [
+          "MSFT-CLOUD-BRIEF"
+        ]
+      }
+    },
+    {
+      "symbol": "AAPL",
+      "name": "Apple Inc.",
+      "sector": "Consumer Hardware & Services",
+      "price": 229.4,
+      "prev_close": 230.9,
+      "pe_ratio": 33.1,
+      "history": [
+        226.5,
+        227.8,
+        229.0,
+        230.2,
+        231.5,
+        232.1,
+        231.4,
+        232.8,
+        233.5,
+        232.0,
+        231.2,
+        230.8,
+        231.9,
+        231.0,
+        230.4,
+        231.2,
+        230.6,
+        231.1,
+        230.9,
+        229.4
+      ],
+      "source": "local_snapshot",
+      "change": -1.5,
+      "change_pct": -0.65,
+      "forecast": {
+        "symbol": "AAPL",
+        "current_price": 229.4,
+        "sma_5": 230.64,
+        "sma_20": 230.77,
+        "daily_drift": -0.2,
+        "horizon_days": 5,
+        "projected_prices": [
+          229.2,
+          229.0,
+          228.8,
+          228.6,
+          228.4
+        ],
+        "target_price": 228.4,
+        "signal": "NEUTRAL_RANGE"
+      },
+      "explanation": {
+        "symbol": "AAPL",
+        "signal": "NEUTRAL_RANGE",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**AAPL (Apple Inc.)** trades at **$229.40** (-0.65%) with 5-day SMA **$230.64** vs. 20-day SMA **$230.77** (`NEUTRAL_RANGE`, 5-day baseline target **$228.40**).\n\n**Filing Evidence:** [AAPL-SERVICES-BRIEF] Services revenue reached an annualized $100B+ run rate with gross margins above 73%, offsetting cyclical iPhone replacement pacing in Greater China. Active installed base surpassed 2.2 billion devices.",
+        "citations": [
+          "AAPL-SERVICES-BRIEF"
+        ]
+      }
+    },
+    {
+      "symbol": "AMZN",
+      "name": "Amazon.com Inc.",
+      "sector": "Cloud Infrastructure & Commerce",
+      "price": 211.8,
+      "prev_close": 208.9,
+      "pe_ratio": 39.4,
+      "history": [
+        194.2,
+        195.6,
+        197.0,
+        196.4,
+        198.5,
+        199.8,
+        201.2,
+        200.5,
+        202.4,
+        203.9,
+        204.5,
+        203.8,
+        205.6,
+        206.9,
+        207.4,
+        206.8,
+        208.1,
+        209.5,
+        208.9,
+        211.8
+      ],
+      "source": "local_snapshot",
+      "change": 2.9,
+      "change_pct": 1.39,
+      "forecast": {
+        "symbol": "AMZN",
+        "current_price": 211.8,
+        "sma_5": 209.02,
+        "sma_20": 203.14,
+        "daily_drift": 0.88,
+        "horizon_days": 5,
+        "projected_prices": [
+          212.68,
+          213.56,
+          214.44,
+          215.32,
+          216.2
+        ],
+        "target_price": 216.2,
+        "signal": "BULLISH_MOMENTUM"
+      },
+      "explanation": {
+        "symbol": "AMZN",
+        "signal": "BULLISH_MOMENTUM",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**AMZN (Amazon.com Inc.)** trades at **$211.80** (+1.39%) with 5-day SMA **$209.02** vs. 20-day SMA **$203.14** (`BULLISH_MOMENTUM`, 5-day baseline target **$216.20**).\n\n**Filing Evidence:** [AMZN-AWS-BRIEF] AWS operating margin expanded above 35% alongside regionalized North America fulfillment routing, driving record trailing-twelve-month free cash flow despite custom Trainium2 silicon capex.",
+        "citations": [
+          "AMZN-AWS-BRIEF"
+        ]
+      }
+    },
+    {
+      "symbol": "GOOGL",
+      "name": "Alphabet Inc.",
+      "sector": "Search, Cloud & AI",
+      "price": 182.6,
+      "prev_close": 181.2,
+      "pe_ratio": 24.6,
+      "history": [
+        172.0,
+        173.4,
+        174.1,
+        173.8,
+        175.2,
+        176.0,
+        175.4,
+        176.9,
+        177.5,
+        178.1,
+        177.6,
+        178.9,
+        179.4,
+        178.8,
+        180.1,
+        180.7,
+        179.9,
+        181.5,
+        181.2,
+        182.6
+      ],
+      "source": "local_snapshot",
+      "change": 1.4,
+      "change_pct": 0.77,
+      "forecast": {
+        "symbol": "GOOGL",
+        "current_price": 182.6,
+        "sma_5": 181.18,
+        "sma_20": 177.66,
+        "daily_drift": 0.5,
+        "horizon_days": 5,
+        "projected_prices": [
+          183.1,
+          183.6,
+          184.1,
+          184.6,
+          185.1
+        ],
+        "target_price": 185.1,
+        "signal": "BULLISH_MOMENTUM"
+      },
+      "explanation": {
+        "symbol": "GOOGL",
+        "signal": "BULLISH_MOMENTUM",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**GOOGL (Alphabet Inc.)** trades at **$182.60** (+0.77%) with 5-day SMA **$181.18** vs. 20-day SMA **$177.66** (`BULLISH_MOMENTUM`, 5-day baseline target **$185.10**).\n\n**Filing Evidence:** [GOOGL-CLOUD-BRIEF] Google Cloud operating income more than doubled YoY on enterprise Gemini adoption and TPU v5e efficiency, while Search advertising maintained double-digit growth with AI Overviews increasing query engagement.",
+        "citations": [
+          "GOOGL-CLOUD-BRIEF"
+        ]
+      }
+    },
+    {
+      "symbol": "JPM",
+      "name": "JPMorgan Chase & Co.",
+      "sector": "Financial Services",
+      "price": 238.1,
+      "prev_close": 239.8,
+      "pe_ratio": 13.4,
+      "history": [
+        241.0,
+        242.2,
+        241.8,
+        243.0,
+        242.5,
+        241.9,
+        241.2,
+        240.6,
+        241.4,
+        240.8,
+        240.1,
+        239.5,
+        240.2,
+        239.7,
+        239.0,
+        239.6,
+        240.1,
+        239.4,
+        239.8,
+        238.1
+      ],
+      "source": "local_snapshot",
+      "change": -1.7,
+      "change_pct": -0.71,
+      "forecast": {
+        "symbol": "JPM",
+        "current_price": 238.1,
+        "sma_5": 239.4,
+        "sma_20": 240.59,
+        "daily_drift": -0.18,
+        "horizon_days": 5,
+        "projected_prices": [
+          237.92,
+          237.74,
+          237.56,
+          237.38,
+          237.2
+        ],
+        "target_price": 237.2,
+        "signal": "NEUTRAL_RANGE"
+      },
+      "explanation": {
+        "symbol": "JPM",
+        "signal": "NEUTRAL_RANGE",
+        "engine": "hybrid_rag_ready (bedrock/anthropic.claude-v2)",
+        "thesis": "**JPM (JPMorgan Chase & Co.)** trades at **$238.10** (-0.71%) with 5-day SMA **$239.40** vs. 20-day SMA **$240.59** (`NEUTRAL_RANGE`, 5-day baseline target **$237.20**).\n\n**Filing Evidence:** [JPM-NII-BRIEF] CET1 capital ratio stood above 15.0% with fortress liquidity. Net interest income is normalizing as deposit beta catches up to rate cuts, partially offset by rebound in investment banking advisory fees.",
+        "citations": [
+          "JPM-NII-BRIEF"
+        ]
+      }
+    }
+  ],
+  "briefs": [
+    {
+      "doc_id": "NVDA-Q3-BRIEF",
+      "symbol": "NVDA",
+      "title": "NVIDIA Q3 Data Center & Blackwell Supply Filing Summary",
+      "section": "Revenue & Margin Drivers",
+      "content": "Data Center revenue expanded 94% YoY driven by Hopper H200 shipments and initial Blackwell rack-scale ramps. Gross margin held at 74.6%, with management guiding temporary 71-73% gross margin compression during early Blackwell production transitions before recovering in late FY26."
+    },
+    {
+      "doc_id": "NVDA-RISK-NOTE",
+      "symbol": "NVDA",
+      "title": "NVIDIA 10-Q Risk & Customer Concentration Note",
+      "section": "Key Risks",
+      "content": "Hyperscale cloud providers account for roughly 45% of Data Center revenue. Export licensing restrictions and CoWoS packaging supply remain primary near-term execution risks."
+    },
+    {
+      "doc_id": "MSFT-CLOUD-BRIEF",
+      "symbol": "MSFT",
+      "title": "Microsoft Intelligent Cloud & Copilot Monetization Brief",
+      "section": "Azure & AI Growth",
+      "content": "Azure and cloud services grew 33% YoY with AI workloads contributing 12 percentage points of growth. Capital expenditures rose to fund GPU/CPU datacenter capacity while commercial remaining performance obligations reached $259B."
+    },
+    {
+      "doc_id": "AAPL-SERVICES-BRIEF",
+      "symbol": "AAPL",
+      "title": "Apple Installed Base & Services Margin Filing Summary",
+      "section": "Segment Mix",
+      "content": "Services revenue reached an annualized $100B+ run rate with gross margins above 73%, offsetting cyclical iPhone replacement pacing in Greater China. Active installed base surpassed 2.2 billion devices."
+    },
+    {
+      "doc_id": "AMZN-AWS-BRIEF",
+      "symbol": "AMZN",
+      "title": "Amazon AWS Operating Margin & Fulfillment Automation Note",
+      "section": "Operating Leverage",
+      "content": "AWS operating margin expanded above 35% alongside regionalized North America fulfillment routing, driving record trailing-twelve-month free cash flow despite custom Trainium2 silicon capex."
+    },
+    {
+      "doc_id": "GOOGL-CLOUD-BRIEF",
+      "symbol": "GOOGL",
+      "title": "Alphabet Search Resilience & Cloud Profitability Brief",
+      "section": "Cloud & Search",
+      "content": "Google Cloud operating income more than doubled YoY on enterprise Gemini adoption and TPU v5e efficiency, while Search advertising maintained double-digit growth with AI Overviews increasing query engagement."
+    },
+    {
+      "doc_id": "JPM-NII-BRIEF",
+      "symbol": "JPM",
+      "title": "JPMorgan Net Interest Income & Capital Buffer Summary",
+      "section": "Balance Sheet & Credit",
+      "content": "CET1 capital ratio stood above 15.0% with fortress liquidity. Net interest income is normalizing as deposit beta catches up to rate cuts, partially offset by rebound in investment banking advisory fees."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "doc_id": "NVDA-Q3-BRIEF",
+    "symbol": "NVDA",
+    "title": "NVIDIA Q3 Data Center & Blackwell Supply Filing Summary",
+    "section": "Revenue & Margin Drivers",
+    "content": "Data Center revenue expanded 94% YoY driven by Hopper H200 shipments and initial Blackwell rack-scale ramps. Gross margin held at 74.6%, with management guiding temporary 71-73% gross margin compression during early Blackwell production transitions before recovering in late FY26."
+  },
+  {
+    "doc_id": "NVDA-RISK-NOTE",
+    "symbol": "NVDA",
+    "title": "NVIDIA 10-Q Risk & Customer Concentration Note",
+    "section": "Key Risks",
+    "content": "Hyperscale cloud providers account for roughly 45% of Data Center revenue. Export licensing restrictions and CoWoS packaging supply remain primary near-term execution risks."
+  },
+  {
+    "doc_id": "MSFT-CLOUD-BRIEF",
+    "symbol": "MSFT",
+    "title": "Microsoft Intelligent Cloud & Copilot Monetization Brief",
+    "section": "Azure & AI Growth",
+    "content": "Azure and cloud services grew 33% YoY with AI workloads contributing 12 percentage points of growth. Capital expenditures rose to fund GPU/CPU datacenter capacity while commercial remaining performance obligations reached $259B."
+  },
+  {
+    "doc_id": "AAPL-SERVICES-BRIEF",
+    "symbol": "AAPL",
+    "title": "Apple Installed Base & Services Margin Filing Summary",
+    "section": "Segment Mix",
+    "content": "Services revenue reached an annualized $100B+ run rate with gross margins above 73%, offsetting cyclical iPhone replacement pacing in Greater China. Active installed base surpassed 2.2 billion devices."
+  },
+  {
+    "doc_id": "AMZN-AWS-BRIEF",
+    "symbol": "AMZN",
+    "title": "Amazon AWS Operating Margin & Fulfillment Automation Note",
+    "section": "Operating Leverage",
+    "content": "AWS operating margin expanded above 35% alongside regionalized North America fulfillment routing, driving record trailing-twelve-month free cash flow despite custom Trainium2 silicon capex."
+  },
+  {
+    "doc_id": "GOOGL-CLOUD-BRIEF",
+    "symbol": "GOOGL",
+    "title": "Alphabet Search Resilience & Cloud Profitability Brief",
+    "section": "Cloud & Search",
+    "content": "Google Cloud operating income more than doubled YoY on enterprise Gemini adoption and TPU v5e efficiency, while Search advertising maintained double-digit growth with AI Overviews increasing query engagement."
+  },
+  {
+    "doc_id": "JPM-NII-BRIEF",
+    "symbol": "JPM",
+    "title": "JPMorgan Net Interest Income & Capital Buffer Summary",
+    "section": "Balance Sheet & Credit",
+    "content": "CET1 capital ratio stood above 15.0% with fortress liquidity. Net interest income is normalizing as deposit beta catches up to rate cuts, partially offset by rebound in investment banking advisory fees."
+  }
+]

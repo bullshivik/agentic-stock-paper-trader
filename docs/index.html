@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Stock AI — Research RAG &amp; Paper-Trading Studio</title>
+  <link rel="stylesheet" href="./styles.css?v=1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="logo">📈</div>
+        <div>
+          <div class="title">Agentic Stock AI — Paper Trading &amp; Research</div>
+          <div class="subtitle">Dual-View Architecture • Filing RAG (LiteLLM + Langfuse) • Baseline Forecast • Wallet Cooldown Guardrail</div>
+        </div>
+      </div>
+      <div class="top-metrics">
+        <span class="pill" id="topEquityPill">Equity: $100,000.00</span>
+        <span class="pill" id="topPnlPill">Net P&amp;L: $0.00</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs">
+      <button class="tab active" data-tab="research" type="button">📊 1. Research, Forecast &amp; AI RAG</button>
+      <button class="tab" data-tab="trading" type="button">💼 2. Paper-Trading Desk &amp; Wallet Guardrail</button>
+    </nav>
+
+    <!-- INTERFACE 1: RESEARCH & RAG -->
+    <section class="panel active" id="panel-research">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Watchlist &amp; Market Coverage</h2>
+            <span class="tag rule">⚙️ Quotes + SMA Forecast</span>
+          </div>
+          <div class="ticker-list" id="tickerList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="selectedStockTitle">Select Ticker</h2>
+              <div class="muted" id="selectedStockSub"></div>
+            </div>
+            <button class="watch-btn" id="toggleWatchBtn" type="button">★ Watchlist</button>
+          </div>
+
+          <div class="stat-grid" id="forecastStats"></div>
+          <svg id="sparkChart" class="spark-svg" viewBox="0 0 520 130" preserveAspectRatio="none"></svg>
+          <div class="chart-legend">
+            <span><i class="dot hist"></i> 20-Day Close History</span>
+            <span><i class="dot proj"></i> 5-Day Baseline Forecast</span>
+          </div>
+
+          <button class="primary-btn full" id="genThesisBtn" type="button">
+            🧠 Generate AI Stock Explanation (LiteLLM + Filing Citations)
+          </button>
+          <div class="thesis-box hidden" id="thesisBox"></div>
+        </div>
+      </div>
+
+      <div class="card mt">
+        <div class="card-head">
+          <div>
+            <h2>Financial Filing RAG Assistant <span class="tag llm">🧠 LiteLLM • Langfuse Hook</span></h2>
+            <div class="muted">Session-scoped Q&amp;A over SEC 10-Q &amp; earnings briefs (resets on browser refresh).</div>
+          </div>
+          <button class="ghost-btn" id="clearRagBtn" type="button">Clear Chat</button>
+        </div>
+
+        <div class="chip-row">
+          <button class="chip" type="button" data-q="What is driving NVDA Data Center growth and margin guidance?">NVDA Margins &amp; Blackwell</button>
+          <button class="chip" type="button" data-q="Compare cloud AI growth across MSFT, AMZN, and GOOGL.">Cloud AI Comparison</button>
+          <button class="chip" type="button" data-q="What are the main balance sheet and NII trends for JPM?">JPM Net Interest Income</button>
+        </div>
+
+        <div class="chat-box" id="ragChatBox">
+          <div class="empty-state" id="ragEmpty">Ask any question above or below to retrieve grounded citations from covered financial filings.</div>
+        </div>
+
+        <form class="chat-form" id="ragForm">
+          <input type="text" id="ragInput" placeholder="Ask about revenue drivers, cloud margins, capex, or key risks..." required />
+          <button type="submit" class="primary-btn">Ask RAG</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- INTERFACE 2: PAPER TRADING & WALLET GUARDRAIL -->
+    <section class="panel" id="panel-trading">
+      <div class="kpi-row" id="portfolioKpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Paper Order Execution Ticket</h2>
+            <span class="tag mcp">⚡ Instant Virtual Fill</span>
+          </div>
+          <form id="orderForm" class="order-form">
+            <label>Ticker
+              <select id="orderSymbol"></select>
+            </label>
+            <div class="row-2">
+              <label>Side
+                <select id="orderSide">
+                  <option value="BUY">BUY</option>
+                  <option value="SELL">SELL</option>
+                </select>
+              </label>
+              <label>Shares
+                <input type="number" id="orderQty" min="1" step="1" value="15" required />
+              </label>
+            </div>
+            <div class="order-preview" id="orderPreview">Estimated Notional: —</div>
+            <button type="submit" class="primary-btn full">Execute Paper Trade</button>
+          </form>
+          <div class="msg-banner hidden" id="orderMsg"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>🛡️ Wallet Safety Cooldown Control</h2>
+            <span class="tag warn" id="cooldownBadge">24h Cooldown Armed</span>
+          </div>
+          <p class="muted">Prevents impulsive virtual-fund resets right after drawdowns. Manual `$100,000` balance resets enforce a strict <strong>24-hour cooldown window</strong>.</p>
+          <div class="cooldown-box" id="cooldownStatusText">Cooldown lock active: 23h 59m remaining since session funding.</div>
+          <div class="row-2 mt-sm">
+            <button class="danger-btn" id="attemptResetBtn" type="button">🔄 Attempt Manual Wallet Reset</button>
+            <button class="ghost-btn" id="simCooldownPassBtn" type="button" title="Fast-forward clock +24h to test unlocked reset">⏩ Simulate +24h Elapsed</button>
+          </div>
+          <div class="msg-banner hidden" id="walletMsg"></div>
+        </div>
+      </div>
+
+      <div class="grid-2 mt">
+        <div class="card">
+          <h2>Open Positions &amp; Live Unrealized P&amp;L</h2>
+          <div id="holdingsWrap"></div>
+        </div>
+        <div class="card">
+          <h2>Session Trade History</h2>
+          <div id="tradesWrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js?v=1"></script>
+</body>
+</html>
