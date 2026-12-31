@@ -10,6 +10,7 @@ from src.market_service import (
     get_market_provenance,
     get_stock_quote,
     compute_baseline_forecast,
+    evaluate_intraday_setup,
 )
 from src.rag_analyst import generate_stock_explanation, explain_term_or_query_rag
 from src.wallet_engine import PaperTradingSimulator
@@ -44,6 +45,13 @@ class RagRequest(BaseModel):
 
 class SimStepRequest(BaseModel):
     shock_pct: float | None = None
+
+
+class IntradaySetupRequest(BaseModel):
+    symbol: str = "MSFT"
+    side: str = "BUY"
+    qty: int = 20
+    horizon_hours: int = 4
 
 
 @app.get("/health")
@@ -83,6 +91,15 @@ def rag_or_term_query(req: RagRequest):
 @app.get("/portfolio")
 def get_portfolio():
     return SIM.snapshot()
+
+
+@app.post("/trades/intraday-setup")
+def preview_intraday_setup(req: IntradaySetupRequest):
+    try:
+        bk = SIM.get_book_quote(req.symbol)
+        return evaluate_intraday_setup(req.symbol, req.side, req.qty, req.horizon_hours, bk["price"])
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @app.post("/trades/execute")

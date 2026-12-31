@@ -17,7 +17,7 @@
     <div class="term-brand">
       <span class="term-badge">QUANTPULSE // TERMINAL</span>
       <div>
-        <div class="term-title">10-Year Market Trend Analyzer &amp; Paper-Trading Simulator</div>
+        <div class="term-title">10-Year Market Trend Analyzer &amp; 1h–12h Paper-Trading Simulator</div>
         <div class="provenance-line" id="provenanceBanner">
           <span class="live-led"></span> Loading verified exchange feed...
         </div>
@@ -26,181 +26,304 @@
 
     <div class="term-controls">
       <button class="sim-btn subtle" id="fetchLiveBtn" type="button" title="Fetch latest real-time Yahoo Finance quote into browser RAM (zero storage)">↻ Fetch Live Feed</button>
-      <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Start Live Market Sim</button>
-      <button class="sim-btn subtle" id="stepTickBtn" type="button" title="Advance 1 simulated market tick">+1 Tick</button>
-      <button class="sim-btn down-shock" id="shockDownBtn" type="button" title="Test Stop-Loss &amp; Limit triggers">-3% Shock</button>
-      <button class="sim-btn up-shock" id="shockUpBtn" type="button" title="Test upside Limit triggers">+3% Rally</button>
+      <span class="nav-equity-pill" id="headerEquityPill">Virtual Equity: $100,000.00</span>
     </div>
   </header>
 
-  <!-- Main 3-Zone Docked Terminal Grid (Completely distinct from card/wizard apps) -->
-  <main class="terminal-grid">
-    <!-- LEFT DOCK: Watchlist Ladder & Portfolio Snapshot -->
-    <aside class="dock-left">
-      <div class="panel">
-        <div class="panel-bar">
-          <span>MARKET WATCHLIST (NASDAQ / NYSE)</span>
-          <span class="mono-muted" id="simTickCounter">Tick #0</span>
-        </div>
-        <div class="quote-ladder" id="quoteLadder"></div>
-      </div>
+  <!-- App Shell: Left Vertical Tab Rail + Active Workspace View -->
+  <div class="app-shell">
+    <!-- LEFT VERTICAL NAVIGATION RAIL -->
+    <nav class="left-nav-rail" aria-label="Workspace Sections">
+      <div class="rail-caption">WORKSPACE VIEWS</div>
 
-      <div class="panel">
-        <div class="panel-bar">
-          <span>VIRTUAL ACCOUNT &amp; RISK METRICS</span>
-          <span class="guard-pill" id="cooldownBadge">🔒 24h Lock</span>
-        </div>
-        <div class="acct-grid" id="accountGrid"></div>
-        <div class="alloc-bar-wrap">
-          <div class="alloc-labels"><span id="investedPctLbl">Invested: 0%</span><span id="cashPctLbl">Cash: 100%</span></div>
-          <div class="alloc-track"><div class="alloc-fill" id="allocBarFill" style="width:0%"></div></div>
-        </div>
-        <div id="riskAlertsBox"></div>
-        <div class="cooldown-footer">
-          <button class="term-action-btn danger" id="resetWalletBtn" type="button">Reset $100k Balance</button>
-          <button class="term-action-btn" id="unlockCooldownBtn" type="button" title="Simulate +24h elapsed">+24h Clock</button>
-        </div>
-        <div class="status-toast hidden" id="walletToast"></div>
-      </div>
-    </aside>
+      <button type="button" class="rail-tab active" data-view="viewMarket">
+        <span class="rail-icon">📈</span>
+        <span class="rail-copy">
+          <strong>Market &amp; 10Y Trends</strong>
+          <small>Quotes, 10Y Chart &amp; Bull/Bear</small>
+        </span>
+      </button>
 
-    <!-- CENTER DOCK: 10-Year Interactive Chart + LLM Best/Worst Scenarios + AI Market Explainer -->
-    <section class="dock-center">
-      <div class="panel chart-panel">
-        <div class="chart-top">
-          <div>
-            <div class="sym-header">
-              <span class="sym-code" id="activeSymCode">NVDA</span>
-              <span class="sym-price" id="activeSymPrice">$0.00</span>
-              <span class="sym-chg" id="activeSymChg">0.00%</span>
+      <button type="button" class="rail-tab" data-view="viewTrade">
+        <span class="rail-icon">⚡</span>
+        <span class="rail-copy">
+          <strong>Trade Sim &amp; Analyst</strong>
+          <small>1h–12h Setup, Wallet &amp; AI Q&amp;A</small>
+        </span>
+      </button>
+
+      <button type="button" class="rail-tab" data-view="viewLogs">
+        <span class="rail-icon">🔭</span>
+        <span class="rail-copy">
+          <strong>Langfuse Logs &amp; Replay</strong>
+          <small>Traces (<span id="railTraceCount">0</span>) &amp; JSON Snapshot</small>
+        </span>
+      </button>
+
+      <div class="rail-footer-card">
+        <div class="rail-foot-title">ZERO-DB ARCHITECTURE</div>
+        <p>100% RAM-only virtual paper money ($100k). Export/reload <code>.json</code> snapshots in Tab 3 to revisit any past simulation weeks later.</p>
+      </div>
+    </nav>
+
+    <!-- RIGHT ACTIVE VIEWPORT -->
+    <main class="workspace-stage">
+
+      <!-- ============================================================== -->
+      <!-- VIEW 1: 10-YEAR MARKET RESEARCH & AI BULL/BASE/BEAR SCENARIOS  -->
+      <!-- ============================================================== -->
+      <section id="viewMarket" class="view-pane active">
+        <div class="market-view-grid">
+          <aside class="dock-left">
+            <div class="panel">
+              <div class="panel-bar">
+                <span>MARKET WATCHLIST (NASDAQ / NYSE)</span>
+                <span class="mono-muted" id="simTickCounter">Sim: +0h</span>
+              </div>
+              <div class="quote-ladder" id="quoteLadder"></div>
+              <button type="button" class="jump-trade-btn" id="jumpToTradeBtn">⚡ Simulate 1h–12h Trade on Selected Ticker →</button>
             </div>
-            <div class="sym-meta" id="activeSymMeta"></div>
+          </aside>
+
+          <div class="dock-center">
+            <div class="panel chart-panel">
+              <div class="chart-top">
+                <div>
+                  <div class="sym-header">
+                    <span class="sym-code" id="activeSymCode">NVDA</span>
+                    <span class="sym-price" id="activeSymPrice">$0.00</span>
+                    <span class="sym-chg" id="activeSymChg">0.00%</span>
+                  </div>
+                  <div class="sym-meta" id="activeSymMeta"></div>
+                </div>
+
+                <div class="tf-group" id="timeframeBar">
+                  <button class="tf-btn" data-tf="1M" type="button">1M</button>
+                  <button class="tf-btn" data-tf="6M" type="button">6M</button>
+                  <button class="tf-btn" data-tf="1Y" type="button">1Y</button>
+                  <button class="tf-btn" data-tf="5Y" type="button">5Y</button>
+                  <button class="tf-btn active" data-tf="10Y" type="button">10Y</button>
+                </div>
+              </div>
+
+              <div class="regime-strip" id="regimeStrip"></div>
+
+              <div class="chart-stage">
+                <div class="chart-hover-readout" id="chartReadout">Hover chart to inspect 10-year historical closes &amp; moving averages</div>
+                <svg id="priceSvg" class="price-svg" viewBox="0 0 760 245" preserveAspectRatio="none"></svg>
+                <div class="chart-legend-row">
+                  <span><i class="lg-line price"></i> Close Price</span>
+                  <span><i class="lg-line sma50"></i> Trend MA (Short)</span>
+                  <span><i class="lg-line sma200"></i> Baseline MA (Long)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-bar">
+                <span>🧠 AI 12-MONTH SCENARIO MODEL (BEST / BASE / WORST CASE)</span>
+                <span class="llm-chip">LiteLLM • 10Y Volatility &amp; Filing Grounded</span>
+              </div>
+              <div class="scenario-cards" id="scenarioCards"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- VIEW 2: 1h-12h TRADE SIMULATOR, VIRTUAL ACCOUNT & AI ANALYST   -->
+      <!-- ============================================================== -->
+      <section id="viewTrade" class="view-pane hidden">
+        <!-- Intraday Horizon Simulation Control Strip -->
+        <div class="panel sim-bar-panel">
+          <div class="sim-bar-flex">
+            <div>
+              <div class="sim-bar-title">⏱ INTRADAY MARKET FORWARD SIMULATOR (1h – 12h HORIZON)</div>
+              <div class="mono-muted" id="simClockReadout">Advance market time by +1h, +4h, or +12h using signal-calibrated drift &amp; hourly realized volatility — auto-triggers Limit &amp; Stop-Loss orders.</div>
+            </div>
+            <div class="term-controls">
+              <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Auto-Tick</button>
+              <button class="sim-btn horizon" id="step1hBtn" type="button" title="Simulate next 1 trading hour">⏩ +1h</button>
+              <button class="sim-btn horizon" id="step4hBtn" type="button" title="Simulate next 4 trading hours">⏩ +4h</button>
+              <button class="sim-btn horizon" id="step12hBtn" type="button" title="Simulate next 12 trading hours (~2 sessions)">⏩ +12h</button>
+              <button class="sim-btn down-shock" id="shockDownBtn" type="button">-3% Shock</button>
+              <button class="sim-btn up-shock" id="shockUpBtn" type="button">+3% Rally</button>
+              <button class="sim-btn subtle" id="stepTickBtn" type="button">+1 Tick</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trade-view-grid">
+          <!-- Column A: Order Entry + 1h-12h Signal Edge Preview + Ask AI Analyst -->
+          <div class="dock-center">
+            <div class="panel">
+              <div class="panel-bar">
+                <span>ORDER TICKET &amp; 1h–12h PRE-TRADE SIGNAL ESTIMATOR</span>
+                <span class="mono-muted" id="bidAskSpreadLbl">Bid/Ask</span>
+              </div>
+
+              <form id="orderTicketForm" class="ticket-form">
+                <div class="side-toggle">
+                  <button type="button" class="side-btn buy active" id="btnSideBuy">BUY / LONG</button>
+                  <button type="button" class="side-btn sell" id="btnSideSell">SELL / EXIT</button>
+                </div>
+
+                <div class="field-row three">
+                  <label>Symbol
+                    <select id="ticketSymbol"></select>
+                  </label>
+                  <label>Order Type
+                    <select id="ticketOrderType">
+                      <option value="MARKET">MARKET (Immediate)</option>
+                      <option value="LIMIT">LIMIT (Target Entry/Exit)</option>
+                      <option value="STOP_LOSS">STOP-LOSS (Protection)</option>
+                    </select>
+                  </label>
+                  <label>Forecast Horizon
+                    <select id="ticketHorizon">
+                      <option value="1">Next +1 Hour</option>
+                      <option value="4" selected>Next +4 Hours</option>
+                      <option value="12">Next +12 Hours</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="field-row">
+                  <label>Quantity (Shares)
+                    <input type="number" id="ticketQty" min="1" step="1" value="20" required />
+                  </label>
+                  <label id="triggerPriceWrap" class="hidden">Trigger Price ($)
+                    <input type="number" id="ticketTriggerPrice" step="0.01" min="0.01" />
+                  </label>
+                </div>
+
+                <!-- 1h-12h Signal-Aligned Win-Rate (60-65%) & Risk/Reward Card -->
+                <div class="intraday-setup-box" id="intradaySetupBox"></div>
+
+                <div class="cost-breakdown" id="ticketBreakdown"></div>
+                <button type="submit" class="submit-order-btn buy" id="submitOrderBtn">SUBMIT MARKET BUY</button>
+              </form>
+              <div class="status-toast hidden" id="orderToast"></div>
+            </div>
+
+            <!-- Ask AI Market Analyst (Moved cleanly into Tab 2) -->
+            <div class="panel">
+              <div class="panel-bar">
+                <span>🎓 ASK AI ANALYST — MARKET TERMS, TRENDS &amp; FILING DRIVERS</span>
+                <span class="llm-chip">LiteLLM + Langfuse @observe</span>
+              </div>
+              <div class="term-pills" id="quickTermPills">
+                <button class="t-pill" data-q="Explain 10Y CAGR and Max Drawdown for this stock">10Y CAGR &amp; Drawdown</button>
+                <button class="t-pill" data-q="Explain Golden Cross (SMA-50 vs SMA-200) and current trend">SMA Golden Cross</button>
+                <button class="t-pill" data-q="What does RSI-14 and Annualized Volatility tell us right now?">RSI-14 &amp; Volatility</button>
+                <button class="t-pill" data-q="Explain Bid-Ask Slippage, Limit orders, and Stop-Loss orders">Slippage &amp; Stop-Loss</button>
+                <button class="t-pill" data-q="Summarize key filing revenue drivers and risks for this company">Filing Catalysts &amp; Risks</button>
+              </div>
+              <div class="ai-console" id="aiConsole">
+                <div class="console-hint">Click a concept pill above or ask any question about market terms, indicators, or your active trade setup.</div>
+              </div>
+              <form class="console-form" id="aiQueryForm">
+                <input type="text" id="aiQueryInput" placeholder="Ask AI Analyst about RSI, CAGR, Stop-Loss sizing, or company catalysts..." required />
+                <button type="submit" class="exec-btn">Ask AI Analyst</button>
+              </form>
+            </div>
           </div>
 
-          <div class="tf-group" id="timeframeBar">
-            <button class="tf-btn" data-tf="1M" type="button">1M</button>
-            <button class="tf-btn" data-tf="6M" type="button">6M</button>
-            <button class="tf-btn active" data-tf="1Y" type="button">1Y</button>
-            <button class="tf-btn" data-tf="5Y" type="button">5Y</button>
-            <button class="tf-btn" data-tf="10Y" type="button">10Y</button>
+          <!-- Column B: Virtual Account, Risk Guardrails & Execution Blotters -->
+          <div class="dock-right">
+            <div class="panel">
+              <div class="panel-bar">
+                <span>VIRTUAL ACCOUNT ($100K PAPER) &amp; RISK METRICS</span>
+                <span class="guard-pill" id="cooldownBadge">🔒 24h Lock</span>
+              </div>
+              <div class="acct-grid" id="accountGrid"></div>
+              <div class="alloc-bar-wrap">
+                <div class="alloc-labels"><span id="investedPctLbl">Invested: 0%</span><span id="cashPctLbl">Cash: 100%</span></div>
+                <div class="alloc-track"><div class="alloc-fill" id="allocBarFill" style="width:0%"></div></div>
+              </div>
+              <div id="riskAlertsBox"></div>
+              <div class="cooldown-footer">
+                <button class="term-action-btn danger" id="resetWalletBtn" type="button">Reset $100k Balance</button>
+                <button class="term-action-btn" id="unlockCooldownBtn" type="button" title="Simulate +24h elapsed">+24h Clock</button>
+              </div>
+              <div class="status-toast hidden" id="walletToast"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-bar">
+                <span>OPEN POSITIONS (<span id="posCount">0</span>)</span>
+                <span class="mono-muted">Mark-to-Market</span>
+              </div>
+              <div class="blotter-box" id="positionsBox"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-bar">
+                <span>WORKING LIMIT / STOP ORDERS (<span id="workCount">0</span>)</span>
+                <span class="mono-muted">Auto-Triggers on +1h/+4h/+12h</span>
+              </div>
+              <div class="blotter-box" id="workingOrdersBox"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-bar">
+                <span>EXECUTION BLOTTER (<span id="fillsCount">0</span>)</span>
+                <span class="mono-muted">5 bps Slip + $1 Fee</span>
+              </div>
+              <div class="blotter-box" id="fillsBox"></div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- 10-Year Trend & Regime Strip -->
-        <div class="regime-strip" id="regimeStrip"></div>
+      <!-- ============================================================== -->
+      <!-- VIEW 3: LANGFUSE TELEMETRY LOGS & ZERO-DB SIMULATION REPLAY    -->
+      <!-- ============================================================== -->
+      <section id="viewLogs" class="view-pane hidden">
+        <div class="panel">
+          <div class="sim-bar-flex">
+            <div>
+              <div class="sim-bar-title">🔭 LANGFUSE / OPENTELEMETRY SESSION TRACES &amp; ZERO-DB SNAPSHOT REPLAY</div>
+              <div class="mono-muted">Because no user data is stored in any database or laptop disk, export a <code>.json</code> snapshot to revisit any simulation weeks or months later with full positions, P&amp;L, and LLM/Sim traces intact.</div>
+            </div>
+            <div class="term-controls">
+              <button type="button" class="sim-btn horizon" id="exportSnapBtn">⬇ Export Simulation (.json)</button>
+              <button type="button" class="sim-btn subtle" id="importSnapBtn">⬆ Reload Past Simulation (.json)</button>
+              <input type="file" id="importSnapInput" accept=".json,application/json" class="hidden" />
+            </div>
+          </div>
+          <div class="status-toast hidden" id="replayToast"></div>
+        </div>
 
-        <!-- Interactive Crosshair SVG Chart -->
-        <div class="chart-stage">
-          <div class="chart-hover-readout" id="chartReadout">Hover chart to inspect historical closes &amp; moving averages</div>
-          <svg id="priceSvg" class="price-svg" viewBox="0 0 760 235" preserveAspectRatio="none"></svg>
-          <div class="chart-legend-row">
-            <span><i class="lg-line price"></i> Close Price</span>
-            <span><i class="lg-line sma50"></i> Trend MA (Short)</span>
-            <span><i class="lg-line sma200"></i> Baseline MA (Long)</span>
+        <div class="trace-kpi-strip" id="traceKpiStrip"></div>
+
+        <div class="panel">
+          <div class="panel-bar">
+            <span>STRUCTURED TRACE STREAM (LANGFUSE @OBSERVE COMPATIBLE)</span>
+            <span class="llm-chip">Zero-Secret Public Telemetry</span>
+          </div>
+          <div class="trace-table-wrap">
+            <table class="b-table trace-table">
+              <thead>
+                <tr>
+                  <th>UTC Timestamp</th>
+                  <th>Span Type</th>
+                  <th>Symbol</th>
+                  <th>Operation / Horizon</th>
+                  <th>Edge / Fill</th>
+                  <th>Latency</th>
+                  <th>Trace Summary</th>
+                </tr>
+              </thead>
+              <tbody id="traceLogBody"></tbody>
+            </table>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- LLM Best-Case / Base-Case / Worst-Case Scenarios -->
-      <div class="panel">
-        <div class="panel-bar">
-          <span>🧠 AI 12-MONTH SCENARIO MODEL (BEST / BASE / WORST CASE)</span>
-          <span class="llm-chip">LiteLLM • 10Y Volatility &amp; Filing Grounded</span>
-        </div>
-        <div class="scenario-cards" id="scenarioCards"></div>
-      </div>
+    </main>
+  </div>
 
-      <!-- LLM Share Market Term & Trend Explainer + Filing RAG -->
-      <div class="panel">
-        <div class="panel-bar">
-          <span>🎓 AI MARKET TERM, TREND &amp; FILING EXPLAINER</span>
-          <span class="llm-chip">LiteLLM + Langfuse @observe</span>
-        </div>
-        <div class="term-pills" id="quickTermPills">
-          <button class="t-pill" data-q="Explain 10Y CAGR and Max Drawdown for this stock">10Y CAGR &amp; Drawdown</button>
-          <button class="t-pill" data-q="Explain Golden Cross (SMA-50 vs SMA-200) and current trend">SMA Golden Cross</button>
-          <button class="t-pill" data-q="What does RSI-14 and Annualized Volatility tell us right now?">RSI-14 &amp; Volatility</button>
-          <button class="t-pill" data-q="Explain Bid-Ask Slippage, Limit orders, and Stop-Loss orders">Slippage &amp; Stop-Loss</button>
-          <button class="t-pill" data-q="Summarize key filing revenue drivers and risks for this company">Filing Catalysts &amp; Risks</button>
-        </div>
-        <div class="ai-console" id="aiConsole">
-          <div class="console-hint">Click any market concept pill above or ask a custom question below to get a plain-English explanation grounded in the active stock's 10-year data.</div>
-        </div>
-        <form class="console-form" id="aiQueryForm">
-          <input type="text" id="aiQueryInput" placeholder="Ask to explain any market term (RSI, CAGR, Stop-Loss, P/E) or company trend..." required />
-          <button type="submit" class="exec-btn">Ask AI Analyst</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- RIGHT DOCK: Realistic Order Ticket (Market / Limit / Stop-Loss) + Blotters -->
-    <aside class="dock-right">
-      <div class="panel">
-        <div class="panel-bar">
-          <span>ORDER ENTRY TICKET</span>
-          <span class="mono-muted" id="bidAskSpreadLbl">Bid/Ask</span>
-        </div>
-
-        <form id="orderTicketForm" class="ticket-form">
-          <div class="side-toggle">
-            <button type="button" class="side-btn buy active" id="btnSideBuy">BUY / LONG</button>
-            <button type="button" class="side-btn sell" id="btnSideSell">SELL / EXIT</button>
-          </div>
-
-          <div class="field-row">
-            <label>Symbol
-              <select id="ticketSymbol"></select>
-            </label>
-            <label>Order Type
-              <select id="ticketOrderType">
-                <option value="MARKET">MARKET (Immediate)</option>
-                <option value="LIMIT">LIMIT (Target Entry/Exit)</option>
-                <option value="STOP_LOSS">STOP-LOSS (Risk Protection)</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="field-row">
-            <label>Quantity (Shares)
-              <input type="number" id="ticketQty" min="1" step="1" value="20" required />
-            </label>
-            <label id="triggerPriceWrap" class="hidden">Trigger Price ($)
-              <input type="number" id="ticketTriggerPrice" step="0.01" min="0.01" />
-            </label>
-          </div>
-
-          <div class="cost-breakdown" id="ticketBreakdown"></div>
-          <button type="submit" class="submit-order-btn buy" id="submitOrderBtn">SUBMIT MARKET BUY</button>
-        </form>
-        <div class="status-toast hidden" id="orderToast"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-bar">
-          <span>OPEN POSITIONS (<span id="posCount">0</span>)</span>
-          <span class="mono-muted">Mark-to-Market</span>
-        </div>
-        <div class="blotter-box" id="positionsBox"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-bar">
-          <span>WORKING LIMIT / STOP ORDERS (<span id="workCount">0</span>)</span>
-          <span class="mono-muted">Auto-Triggers on Sim</span>
-        </div>
-        <div class="blotter-box" id="workingOrdersBox"></div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-bar">
-          <span>EXECUTION BLOTTER (<span id="fillsCount">0</span>)</span>
-          <span class="mono-muted">5 bps Slip + $1 Fee</span>
-        </div>
-        <div class="blotter-box" id="fillsBox"></div>
-      </div>
-    </aside>
-  </main>
-
-  <script src="./app.js?v=2"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
