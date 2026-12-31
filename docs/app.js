@@ -9,6 +9,21 @@
   let userMode = "beginner"; // "beginner" | "pro"
   let proConfig = { rrRatio: 1.6, regime: "normal" }; // normal | chop | bear
   let traceLogs = [];
+  let simTimeline = []; // [{ step, day, label, equity, invested, pnl }]
+
+  function recordTimelinePoint(label) {
+    if (!BUNDLE) return;
+    const acct = computeAccount();
+    simTimeline.push({
+      step: simTimeline.length,
+      day: simHoursElapsed,
+      label,
+      equity: acct.equity,
+      invested: acct.mktVal,
+      pnl: acct.netPnl,
+    });
+    if (simTimeline.length > 160) simTimeline.shift();
+  }
 
   function logTrace(spanKind, sym, operation, edgeOrFill, latencyMs, summary) {
     traceLogs.unshift({
@@ -396,6 +411,92 @@
     `;
   }
 
+  function renderSimTimelineChart() {
+    const svg = document.getElementById("simTimelineSvg");
+    const peakEl = document.getElementById("simChartPeakLbl");
+    if (!svg) return;
+
+    const pts = simTimeline.length
+      ? simTimeline
+      : [{ step: 0, day: 0, label: "Start", equity: simState.initialCash, invested: 0, pnl: 0 }];
+
+    const pnls = pts.map((p) => p.pnl);
+    const maxPnl = Math.max(0, ...pnls);
+    const minPnl = Math.min(0, ...pnls);
+    if (peakEl) {
+      peakEl.textContent =
+        pts.length > 1
+          ? `Peak +$${maxPnl.toFixed(0)} / Dip $${minPnl.toFixed(0)} (Day ${simHoursElapsed})`
+          : "Day 0 Baseline ($0 P&L)";
+    }
+
+    const W = 460;
+    const H = 150;
+    const padX = 14;
+    const topY = 14;
+    const botY = H - 20;
+    const spanY = botY - topY;
+
+    // P&L scale centered with $0 break-even reference line
+    const absBound = Math.max(50, Math.abs(maxPnl), Math.abs(minPnl)) * 1.15;
+    const pMin = -absBound;
+    const pMax = absBound;
+    const xOf = (i) =>
+      pts.length === 1 ? W / 2 : +(padX + (i / (pts.length - 1)) * (W - padX * 2)).toFixed(1);
+    const yPnl = (v) => +(botY - ((v - pMin) / (pMax - pMin)) * spanY).toFixed(1);
+    const yZero = yPnl(0);
+
+    // Invested capital scale (0 -> initialCash mapped to bottom 65% of chart so both curves read clearly)
+    const maxInv = Math.max(simState.initialCash, ...pts.map((p) => p.invested), 1);
+    const yInv = (v) => +(botY - (v / maxInv) * (spanY * 0.68)).toFixed(1);
+
+    const pnlCoords = pts.map((p, i) => `${xOf(i)},${yPnl(p.pnl)}`).join(" ");
+    const invCoords = pts.map((p, i) => `${xOf(i)},${yInv(p.invested)}`).join(" ");
+    const invArea =
+      pts.length > 1
+        ? `${xOf(0)},${botY} ${invCoords} ${xOf(pts.length - 1)},${botY}`
+        : `${padX},${botY} ${W - padX},${botY}`;
+
+    const latestPnl = pts[pts.length - 1].pnl;
+    const pnlColor = latestPnl >= 0 ? "#10b981" : "#f43f5e";
+    const dots = pts
+      .slice(-24)
+      .map((p) => {
+        const idx = pts.indexOf(p);
+        return `<circle cx="${xOf(idx)}" cy="${yPnl(p.pnl)}" r="2.6" fill="${p.pnl >= 0 ? "#10b981" : "#f43f5e"}"/>`;
+      })
+      .join("");
+
+    svg.innerHTML = `
+      <line x1="${padX}" y1="${yZero}" x2="${W - padX}" y2="${yZero}" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+      <polygon points="${invArea}" fill="rgba(245, 158, 11, 0.14)"/>
+      ${pts.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,2" points="${invCoords}"/>` : ""}
+      ${pts.length > 1 ? `<polyline fill="none" stroke="${pnlColor}" stroke-width="2.3" points="${pnlCoords}"/>` : ""}
+      ${dots}
+      <line id="simCrosshairV" x1="-10" y1="0" x2="-10" y2="${H}" stroke="#475569" stroke-dasharray="2,2"/>
+      <text x="${padX}" y="${H - 4}" fill="#64748b" font-size="9.5" font-family="monospace">Day 0</text>
+      <text x="${W - 72}" y="${H - 4}" fill="#64748b" font-size="9.5" font-family="monospace">Day ${pts[pts.length - 1].day}</text>
+      <text x="${W - 58}" y="${Math.max(11, yZero - 4)}" fill="#94a3b8" font-size="9" font-family="monospace">$0 P&amp;L</text>
+    `;
+
+    svg.onmousemove = (ev) => {
+      const rect = svg.getBoundingClientRect();
+      const rel = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const idx = Math.min(pts.length - 1, Math.max(0, Math.round(rel * (pts.length - 1))));
+      const pt = pts[idx];
+      const ch = document.getElementById("simCrosshairV");
+      if (ch) {
+        const cx = xOf(idx);
+        ch.setAttribute("x1", cx);
+        ch.setAttribute("x2", cx);
+      }
+      const ro = document.getElementById("simCurveReadout");
+      if (ro) {
+        ro.innerHTML = `<strong>[Day ${pt.day} • ${esc(pt.label)}]</strong> P&amp;L: <strong class="${pt.pnl >= 0 ? "up" : "down"}">${pt.pnl >= 0 ? "+" : ""}$${pt.pnl.toFixed(2)}</strong> &bull; Invested: <strong style="color:#fbbf24">$${pt.invested.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong> &bull; Total: <strong>$${pt.equity.toLocaleString(undefined, { minimumFractionDigits: 2 })}</strong>`;
+      }
+    };
+  }
+
   function renderAccountAndBlotters() {
     const acct = computeAccount();
     const eqPill = document.getElementById("headerEquityPill");
@@ -413,6 +514,7 @@
     `;
 
     renderReadinessScorecard(acct);
+    renderSimTimelineChart();
 
     document.getElementById("investedPctLbl").textContent = `Invested: ${acct.investedPct}%`;
     document.getElementById("cashPctLbl").textContent = `Cash: ${100 - acct.investedPct}% (Fees: $${simState.feesPaid.toFixed(2)})`;
@@ -594,6 +696,7 @@
       simState.fills.unshift({ sym, side, qty, type: otype, price: px, pnl: 0 });
       const stp = computeIntradaySetup(sym, "BUY", qty, parseInt(document.getElementById("ticketHorizon")?.value || "4", 10));
       logTrace("ORD", sym, `${otype} BUY ${qty}`, `$${px.toFixed(2)} (${stp.winProb}% edge)`, "12ms", `Filled ${qty} ${sym} @ $${px.toFixed(2)} (5 bps slip + $1 fee)`);
+      recordTimelinePoint(`BUY ${qty} ${sym}`);
       showToast("orderToast", true, `Filled ${otype} BUY ${qty} ${sym} @ $${px.toFixed(2)}`);
       return true;
     } else {
@@ -615,6 +718,7 @@
       simState.feesPaid = +(simState.feesPaid + simState.commission).toFixed(2);
       simState.fills.unshift({ sym, side, qty, type: otype, price: px, pnl });
       logTrace("ORD", sym, `${otype} SELL ${qty}`, `${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`, "14ms", `Closed ${qty} ${sym} @ $${px.toFixed(2)} | Realized P&L ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)}`);
+      recordTimelinePoint(`SELL ${qty} ${sym}`);
       showToast("orderToast", true, `Filled ${otype} SELL ${qty} ${sym} @ $${px.toFixed(2)} (P&L ${pnl >= 0 ? "+" : ""}$${pnl.toFixed(2)})`);
       return true;
     }
@@ -666,6 +770,7 @@
 
     const ab = getBook(activeSym);
     const opLbl = shockPct !== null ? `Shock ${shockPct > 0 ? "+" : ""}${shockPct}%` : `Advance +${horizonDays}D`;
+    recordTimelinePoint(opLbl);
     logTrace("SIM", activeSym, opLbl, `$${ab.price.toFixed(2)}`, "6ms", `Simulated ${opLbl} (${proConfig.regime}); ${activeSym} mark $${ab.price.toFixed(2)}, equity $${computeAccount().equity.toFixed(2)}`);
     renderAll();
   }
@@ -768,6 +873,8 @@
       .map((s) => `<option value="${s.symbol}">${s.symbol}</option>`)
       .join("");
 
+    simTimeline = [];
+    recordTimelinePoint("Start");
     logTrace("LLM", activeSym, "10Y Scenario Synthesis", "Bull/Base/Bear", "148ms", `Loaded verified 10Y Yahoo Finance series (${getStockBase(activeSym).data_span}) & scenario targets.`);
     renderAll();
 
@@ -846,6 +953,8 @@
       BUNDLE.stocks.forEach((s) => {
         simState.book[s.symbol] = { price: s.price, bid: s.bid, ask: s.ask, prev_close: s.prev_close };
       });
+      simTimeline = [];
+      recordTimelinePoint("Pro Seed");
       logTrace("SIM", activeSym, "Custom Sim Seeded", `$${newCap.toLocaleString()}`, "3ms", `Pro Sim configured: Capital $${newCap.toLocaleString()}, R:R ${proConfig.rrRatio}x, Slip ${simState.slippageBps} bps, Fee $${simState.commission}, Regime ${proConfig.regime.toUpperCase()}`);
       applyUserMode("pro");
       showToast("orderToast", true, `Custom Pro Sim initialized ($${newCap.toLocaleString()} capital, ${proConfig.rrRatio}:1 R:R, ${proConfig.regime.toUpperCase()} regime).`);
@@ -961,6 +1070,8 @@
         simState.realizedPnl = 0;
         simState.feesPaid = 0;
         simState.cooldownHours = 24;
+        simTimeline = [];
+        recordTimelinePoint("Wallet Reset");
         showToast("walletToast", true, "Wallet reset to $100,000.00 (new 24h lock armed).");
         renderAll();
       }
@@ -1003,6 +1114,7 @@
         simTick,
         simHoursElapsed,
         simState,
+        simTimeline,
         traceLogs,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1027,6 +1139,8 @@
         simTick = Number(parsed.simTick || 0);
         simHoursElapsed = Number(parsed.simHoursElapsed || 0);
         simState = parsed.simState;
+        simTimeline = Array.isArray(parsed.simTimeline) ? parsed.simTimeline : [];
+        if (!simTimeline.length) recordTimelinePoint("Restored");
         traceLogs = Array.isArray(parsed.traceLogs) ? parsed.traceLogs : [];
         document.getElementById("ticketSymbol").value = activeSym;
         logTrace("SIM", activeSym, "Snapshot Restored", `+${simHoursElapsed}D`, "4ms", `Restored simulation snapshot from ${parsed.exportedAtUtc || file.name}`);

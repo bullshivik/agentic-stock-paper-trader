@@ -308,6 +308,22 @@
                 <div class="alloc-labels"><span id="investedPctLbl">In Shares: 0%</span><span id="cashPctLbl">Safe Cash: 100%</span></div>
                 <div class="alloc-track"><div class="alloc-fill" id="allocBarFill" style="width:0%"></div></div>
               </div>
+
+              <!-- Live Simulation Timeline Graph: Amount Invested & Profit/Loss vs. Day 0 -> Day N -->
+              <div class="sim-chart-wrap">
+                <div class="sim-chart-head">
+                  <span id="simChartTitle">📈 SIMULATION TIMELINE — INVESTED CAPITAL &amp; PROFIT / LOSS</span>
+                  <span class="mono-muted" id="simChartPeakLbl">Day 0 Baseline</span>
+                </div>
+                <div class="sim-chart-readout" id="simCurveReadout">Place a trade &amp; click +1 Day / +1 Week to plot your Amount Invested &amp; Profit/Loss over time</div>
+                <svg id="simTimelineSvg" class="sim-timeline-svg" viewBox="0 0 460 150" preserveAspectRatio="none"></svg>
+                <div class="chart-legend-row">
+                  <span><i class="lg-line pnl"></i> Net Profit / Loss ($)</span>
+                  <span><i class="lg-line inv"></i> Amount Invested ($)</span>
+                  <span><i class="lg-line base"></i> $0 Break-Even Line</span>
+                </div>
+              </div>
+
               <div id="riskAlertsBox"></div>
               <div class="cooldown-footer">
                 <button class="term-action-btn danger" id="resetWalletBtn" type="button">Reset to $100k</button>
@@ -391,6 +407,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

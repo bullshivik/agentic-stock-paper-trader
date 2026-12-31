@@ -450,6 +450,30 @@ body {
 .lg-line.price { background: #06b6d4; }
 .lg-line.sma50 { background: #f59e0b; }
 .lg-line.sma200 { background: #a855f7; }
+.lg-line.pnl { background: #10b981; }
+.lg-line.inv { background: #f59e0b; }
+.lg-line.base { background: #64748b; }
+
+.sim-chart-wrap {
+  background: #060a12;
+  border: 1px solid #1a263e;
+  border-radius: 5px;
+  padding: 7px 8px;
+  margin-bottom: 8px;
+}
+.sim-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: #cbd5e1;
+  margin-bottom: 3px;
+}
+.sim-chart-readout { font-family: var(--mono); font-size: 10.5px; color: #93c5fd; margin-bottom: 4px; min-height: 14px; }
+.sim-timeline-svg { width: 100%; height: 142px; display: block; cursor: crosshair; }
 
 /* AI Bull / Base / Bear Scenario Cards */
 .scenario-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
