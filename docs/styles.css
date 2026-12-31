@@ -430,6 +430,8 @@ body {
   cursor: pointer;
 }
 .tf-btn.active { background: var(--cyan); color: #04070c; }
+.tf-btn.live-tf { color: var(--up); }
+.tf-btn.live-tf.active { background: var(--up); color: #04130d; }
 
 .regime-strip {
   display: grid;

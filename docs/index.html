@@ -29,7 +29,6 @@
         <button type="button" class="mode-btn active" id="modeBeginnerBtn">🌱 Guided Beginner</button>
         <button type="button" class="mode-btn" id="modeProBtn">⚡ Pro Custom Sim</button>
       </div>
-      <button class="sim-btn subtle" id="fetchLiveBtn" type="button" title="Fetch latest real-time Yahoo Finance quote into browser RAM (zero storage)">↻ Fetch Live Feed</button>
       <span class="nav-equity-pill" id="headerEquityPill">Virtual Wallet: $100,000.00</span>
     </div>
   </header>
@@ -109,11 +108,12 @@
                 </div>
 
                 <div class="tf-group" id="timeframeBar">
+                  <button class="tf-btn live-tf active" data-tf="LIVE" type="button" id="liveTfBtn" title="Reload &amp; display latest live market feed">● LIVE</button>
                   <button class="tf-btn" data-tf="1M" type="button">1M</button>
                   <button class="tf-btn" data-tf="6M" type="button">6M</button>
                   <button class="tf-btn" data-tf="1Y" type="button">1Y</button>
                   <button class="tf-btn" data-tf="5Y" type="button">5Y</button>
-                  <button class="tf-btn active" data-tf="10Y" type="button">10Y</button>
+                  <button class="tf-btn" data-tf="10Y" type="button">10Y</button>
                 </div>
               </div>
 
@@ -407,6 +407,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 (function () {
   let BUNDLE = null;
   let activeSym = "NVDA";
-  let activeTf = "10Y";
+  let activeTf = "LIVE";
   let orderSide = "BUY";
   const STORAGE_KEY = "quantpulse_browser_session_v1";
   let sessionReady = false;
@@ -43,7 +43,8 @@
       if (!saved || !saved.simState || typeof saved.simState.cash !== "number") return false;
 
       activeSym = saved.activeSym || activeSym;
-      activeTf = saved.activeTf || activeTf;
+      // Always start on LIVE feed by default when opening the portal
+      activeTf = "LIVE";
       userMode = saved.userMode === "pro" ? "pro" : "beginner";
       if (saved.proConfig) proConfig = { ...proConfig, ...saved.proConfig };
       simTick = Number(saved.simTick || 0);
@@ -152,12 +153,16 @@
 
   async function fetchLiveYahooIntoRam(sym, force = false) {
     if (!force && ramFetchedSyms.has(sym)) return true;
-    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10y&interval=1mo`;
+    const liveBtn = document.getElementById("liveTfBtn");
+    if (liveBtn && activeTf === "LIVE") liveBtn.textContent = "↻ LIVE...";
+
+    const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=15m`;
     const endpoints = [`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`];
+    let synced = false;
     for (const ep of endpoints) {
       try {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 6500);
+        const tid = setTimeout(() => ctrl.abort(), 5500);
         const r = await fetch(ep, { signal: ctrl.signal, cache: "no-store" });
         clearTimeout(tid);
         if (!r.ok) continue;
@@ -177,36 +182,38 @@
         st.price = p;
         st.prev_close = pc;
         st.as_of_utc = tsIso;
-        simState.book[sym] = { price: p, bid: +(p - hs).toFixed(2), ask: +(p + hs).toFixed(2), prev_close: pc };
+
+        // Only update live trading book if user has not stepped forward into simulated future days
+        if (simHoursElapsed === 0) {
+          simState.book[sym] = { price: p, bid: +(p - hs).toFixed(2), ask: +(p + hs).toFixed(2), prev_close: pc };
+        }
 
         const tsArr = res.timestamp || [];
         const q = res.indicators?.quote?.[0] || {};
-        if (tsArr.length > 60 && q.close) {
-          const m10 = [];
+        if (tsArr.length > 8 && q.close) {
+          const intra = [];
           for (let i = 0; i < tsArr.length; i++) {
             if (q.close[i] != null) {
-              m10.push({
-                date: new Date(tsArr[i] * 1000).toISOString().slice(0, 7),
+              const iso = new Date(tsArr[i] * 1000).toISOString();
+              intra.push({
+                date: `${iso.slice(5, 10)} ${iso.slice(11, 16)} UTC`,
                 close: +Number(q.close[i]).toFixed(2),
-                high: +Number(q.high?.[i] ?? q.close[i]).toFixed(2),
-                low: +Number(q.low?.[i] ?? q.close[i]).toFixed(2),
               });
             }
           }
-          if (m10.length > 60) {
-            st.monthly_10y = m10;
-            st.data_span = `${m10[0].date} to ${tsIso.slice(0, 10)}`;
-          }
+          if (intra.length > 8) st.live_intraday = intra.slice(-48);
         }
         ramFetchedSyms.add(sym);
-        liveFeedState = "Live Cloud Fetch (RAM-Only)";
-        renderAll();
-        return true;
+        liveFeedState = "Live Feed Active";
+        synced = true;
+        break;
       } catch (_) {
-        /* Try next endpoint or keep verified Yahoo baseline in RAM */
+        /* Keep verified Yahoo Finance baseline feed if proxy/network blocks CORS */
       }
     }
-    return false;
+    if (liveBtn) liveBtn.textContent = "● LIVE";
+    renderAll();
+    return synced;
   }
 
   /* ------------------------------------------------------------------ */
@@ -260,6 +267,7 @@
         document.getElementById("ticketSymbol").value = activeSym;
         syncDefaultTriggerPrice();
         renderAll();
+        if (activeTf === "LIVE") fetchLiveYahooIntoRam(activeSym, false);
       });
     });
   }
@@ -269,6 +277,17 @@
   /* ------------------------------------------------------------------ */
   function getSeriesForTimeframe(st, tf) {
     const liveP = getBook(st.symbol).price;
+    if (tf === "LIVE") {
+      if (Array.isArray(st.live_intraday) && st.live_intraday.length > 4) {
+        const arr = st.live_intraday.map((x) => ({ date: x.date, close: x.close }));
+        arr[arr.length - 1] = { date: "LIVE NOW", close: liveP };
+        return arr;
+      }
+      // Fallback live session tape from verified recent sessions + live quote
+      const recent = st.daily_1y.slice(-10).map((x) => ({ date: x.date + " Session", close: x.close }));
+      recent.push({ date: st.as_of_utc.slice(0, 16) + " (LIVE)", close: liveP });
+      return recent;
+    }
     if (tf === "10Y") {
       const arr = st.monthly_10y.map((x) => ({ date: x.date, close: x.close }));
       arr[arr.length - 1] = { date: arr[arr.length - 1].date + " (Live)", close: liveP };
@@ -977,24 +996,22 @@
       switchView("viewTrade");
     });
 
-    // Timeframe buttons
+    // Timeframe buttons (LIVE is default; toggling back to LIVE reloads & displays live market feed)
     document.querySelectorAll("#timeframeBar .tf-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         document.querySelectorAll("#timeframeBar .tf-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         activeTf = btn.dataset.tf;
         renderChartAndScenarios();
+        saveBrowserSession();
+        if (activeTf === "LIVE") {
+          await fetchLiveYahooIntoRam(activeSym, true);
+        }
       });
     });
 
-    // On-demand live feed sync (click button to refresh from cloud into RAM; zero console noise on load)
-    document.getElementById("fetchLiveBtn").addEventListener("click", async (e) => {
-      const btn = e.currentTarget;
-      btn.textContent = "↻ Fetching...";
-      const ok = await fetchLiveYahooIntoRam(activeSym, true);
-      btn.textContent = ok ? "✓ Live Synced" : "✓ Verified Feed";
-      setTimeout(() => { btn.textContent = "↻ Fetch Live Feed"; }, 1800);
-    });
+    // Auto-load live feed on initial open when LIVE is active
+    fetchLiveYahooIntoRam(activeSym, false);
 
     function applyUserMode(mode) {
       userMode = mode;
