@@ -1,30 +1,14 @@
-# 📈 Agentic Stock AI — Research RAG & Paper-Trading Platform
+# 📈 QuantPulse Terminal — 10-Year Market Trend Analyzer & Paper-Trading Simulator
 
-[![Live Interactive Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-4f46e5?style=for-the-badge&logo=github)](https://bullshivik.github.io/agentic-stock-paper-trader/)
+[![Live Dark-Terminal Demo](https://img.shields.io/badge/Live_Terminal_UI-GitHub_Pages-06b6d4?style=for-the-badge&logo=github)](https://bullshivik.github.io/agentic-stock-paper-trader/)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 
-> **Live Interactive Browser Studio (Zero Install / Zero Keys Required):**  
+> **Launch the Live Obsidian Trading Terminal (Zero Install / Zero Keys Required):**  
 > **https://bullshivik.github.io/agentic-stock-paper-trader/**
 
-A production-oriented **stock analysis, cited financial-filing RAG, and virtual paper-trading platform** with a **FastAPI** backend (`src/app.py`) and **two dedicated Streamlit interfaces** separating equity research (`ui/research_app.py`) from trade execution (`ui/trading_app.py`).
+**QuantPulse (`Agentic Stock AI — Paper Trading`)** combines **10-year verified exchange history (`Yahoo Finance NASDAQ / NYSE`)**, **AI Bull / Base / Bear scenario modeling**, **plain-English market term & trend explanations (`LiteLLM` + `Langfuse`)**, and a **realistic order-book paper-trading simulator** (`Market`, `Limit`, and `Stop-Loss` orders with Bid/Ask spread, `5 bps` slippage, `$1` commission, concentration risk alerts, volatility-calibrated live tick simulation, and a **24-hour wallet reset cooldown guardrail**).
 
 ## Key Capabilities
-- **Dual-UI Architecture:** Separates AI stock research, 5d/20d SMA baseline forecasting, and filing Q&A from live order execution to reduce cognitive noise.
-- **Cited Financial Filing RAG + LLM Explanations (`src/rag_analyst.py`):** Synthesizes equity theses and filing answers via **OpenAI / LiteLLM** with **Langfuse `@observe`** hooks (plus deterministic zero-key fallback).
-- **Market & Forecast Service (`src/market_service.py`):** Optional live **Alpha Vantage** quotes with bundled market snapshots and baseline SMA/momentum projections.
-- **Wallet Cooldown Safety Guardrail (`src/wallet_engine.py`):** Tracks `$100,000` virtual cash, weighted-average cost basis, trade history, and live P&L while enforcing a **24-hour cooldown lock** against impulsive manual balance resets.
-
-## Quickstart
-```bash
-pip install -r requirements.txt
-
-# 1. Start FastAPI Backend (http://127.0.0.1:8020)
-uvicorn src.app:app --host 127.0.0.1 --port 8020
-
-# 2. Launch Research UI (8501) or Paper-Trading Desk UI (8502)
-streamlit run ui/research_app.py --server.port 8501
-streamlit run ui/trading_app.py --server.port 8502
-
-# 3. Run Automated Tests
-pytest -v
-```
+1. **Verified 10-Year + Daily Market Data (`scripts/fetch_verified_market_data.py`):** Pulls 10-year monthly (`2017–2026`) and 1-year daily OHLCV bars from Yahoo Finance across `NVDA`, `MSFT`, `AAPL`, `AMZN`, `GOOGL`, `JPM`, and `SPY` with explicit `"As of <Timestamp UTC>"` provenance, `10Y CAGR`, `10Y Max Drawdown`, `Annualized Volatility`, `RSI-14`, and `SMA-50 / SMA-200` Golden/Death Cross detection.
+2. **AI Scenario & Market Terminology Analyst (`src/rag_analyst.py`):** Uses **LiteLLM** + **Langfuse `@observe`** hooks to synthesize 12-month **Best-Case (Bull) / Base / Worst-Case (Bear)** targets and explain market concepts (*CAGR, Drawdown, RSI, Golden Cross, Slippage, Stop-Loss*) using live ticker metrics and SEC/earnings filing briefs.
+3. **Realistic Market & Order-Book Simulation (`src/wallet_engine.py`):** Supports `Market`, `Limit`, and `Stop-Loss` working orders, Bid/Ask spread + `bps` slippage + commission modeling, live GBM volatility ticks (`▶️ Start Live Market Sim` + `±3%` shock tests), `>30%` single-stock concentration warnings, and a **24-hour Cooldown Wallet Reset Guardrail**.

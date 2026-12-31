@@ -47,5 +47,12 @@
     "title": "JPMorgan Net Interest Income & Capital Buffer Summary",
     "section": "Balance Sheet & Credit",
     "content": "CET1 capital ratio stood above 15.0% with fortress liquidity. Net interest income is normalizing as deposit beta catches up to rate cuts, partially offset by rebound in investment banking advisory fees."
+  },
+  {
+    "doc_id": "SPY-MACRO-BRIEF",
+    "symbol": "SPY",
+    "title": "S&P 500 10-Year Earnings Compounding & Concentration Note",
+    "section": "Benchmark Regime",
+    "content": "Over the past decade the S&P 500 compounded at ~12.3% CAGR despite the 2020 pandemic shock and 2022 tightening cycle (-24.8% max drawdown), led by mega-cap AI, cloud infrastructure, and financial-sector capital return."
   }
 ]
