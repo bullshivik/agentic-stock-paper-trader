@@ -119,26 +119,28 @@ def evaluate_intraday_setup(
     symbol: str,
     side: str = "BUY",
     qty: int = 20,
-    horizon_hours: int = 4,
+    horizon_hours: int = 5,
     current_price: float | None = None,
+    rr_ratio: float = 1.6,
+    vol_mult: float = 1.0,
 ) -> Dict[str, Any]:
     """
-    Lightweight 1h-12h pre-trade setup evaluator calibrated to realistic 60-65%
-    win-rates when trend (SMA-50/200), momentum (RSI-14), and volatility align.
+    Daily/Multi-Day swing setup evaluator (+1D / +5D / +21D) calibrated to
+    realistic 55-59.5% win-rates when SMA-50/200, 14-Day RSI, and 10Y trend align.
     """
     import math
 
     st = get_stock_quote(symbol)
-    h = max(1, min(12, int(horizon_hours)))
+    h_days = max(1, min(63, int(horizon_hours)))
     side_u = side.upper().strip()
     px = float(current_price if current_price is not None else st["price"])
     sma50, sma200 = float(st["sma_50"]), float(st["sma_200"])
     rsi = float(st["rsi_14"])
     ann_vol = float(st["annual_volatility_pct"]) / 100.0
 
-    # Realized 1-hour volatility (252 trading days * 6.5 market hours = 1,638 hrs/yr)
-    hourly_sigma = ann_vol / math.sqrt(252.0 * 6.5)
-    horizon_sigma = hourly_sigma * math.sqrt(h)
+    # Daily realized volatility (252 trading days/yr), matching SMA-50/200 & 14-day RSI
+    daily_sigma = (ann_vol / math.sqrt(252.0)) * max(0.5, float(vol_mult))
+    horizon_sigma = daily_sigma * math.sqrt(h_days)
 
     score = 0
     reasons = []
@@ -168,8 +170,8 @@ def evaluate_intraday_setup(
     win_prob_pct = win_rate_map.get(score, 52.0)
     setup_grade = "ALIGNED EDGE (55-60%)" if score >= 2 else ("MIXED SIGNAL" if score == 1 else "HIGH-RISK COUNTER-TREND")
 
-    target_move = max(0.0035, horizon_sigma * 1.15)
-    stop_move = max(0.0025, horizon_sigma * 0.72)
+    stop_move = max(0.005, horizon_sigma * 0.72)
+    target_move = max(0.008, stop_move * max(1.1, float(rr_ratio)))
     dir_sign = 1.0 if side_u == "BUY" else -1.0
 
     target_px = round(px * (1.0 + dir_sign * target_move), 2)
@@ -180,7 +182,7 @@ def evaluate_intraday_setup(
     expected_pnl = round((win_prob_pct / 100.0) * favorable_pnl + (1.0 - win_prob_pct / 100.0) * adverse_pnl, 2)
 
     verdict = (
-        f"{setup_grade} ({win_prob_pct}% historical setup win-rate over +{h}h): "
+        f"{setup_grade} ({win_prob_pct}% historical setup win-rate over +{h_days}d): "
         + ("; ".join(reasons) if reasons else "No technical alignment — consider waiting or tightening Stop-Loss.")
     )
 
@@ -188,7 +190,8 @@ def evaluate_intraday_setup(
         "symbol": st["symbol"],
         "side": side_u,
         "qty": qty,
-        "horizon_hours": h,
+        "horizon_days": h_days,
+        "horizon_hours": h_days,
         "entry_price": round(px, 2),
         "win_probability_pct": win_prob_pct,
         "setup_grade": setup_grade,

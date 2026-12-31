@@ -12,12 +12,12 @@
     <div class="ticker-tape" id="tickerTape"></div>
   </div>
 
-  <!-- Obsidian Terminal Header with Verified Data Provenance -->
+  <!-- Obsidian Terminal Header with Verified Data Provenance + Beginner/Pro Switch -->
   <header class="term-header">
     <div class="term-brand">
       <span class="term-badge">QUANTPULSE // TERMINAL</span>
       <div>
-        <div class="term-title">10-Year Market Trend Analyzer &amp; 1h–12h Paper-Trading Simulator</div>
+        <div class="term-title">10-Year Market Trend Analyzer &amp; Virtual Paper-Trading Simulator</div>
         <div class="provenance-line" id="provenanceBanner">
           <span class="live-led"></span> Loading verified exchange feed...
         </div>
@@ -25,8 +25,12 @@
     </div>
 
     <div class="term-controls">
+      <div class="mode-switch" role="group" aria-label="Experience Mode">
+        <button type="button" class="mode-btn active" id="modeBeginnerBtn">🌱 Guided Beginner</button>
+        <button type="button" class="mode-btn" id="modeProBtn">⚡ Pro Custom Sim</button>
+      </div>
       <button class="sim-btn subtle" id="fetchLiveBtn" type="button" title="Fetch latest real-time Yahoo Finance quote into browser RAM (zero storage)">↻ Fetch Live Feed</button>
-      <span class="nav-equity-pill" id="headerEquityPill">Virtual Equity: $100,000.00</span>
+      <span class="nav-equity-pill" id="headerEquityPill">Virtual Wallet: $100,000.00</span>
     </div>
   </header>
 
@@ -47,8 +51,8 @@
       <button type="button" class="rail-tab" data-view="viewTrade">
         <span class="rail-icon">⚡</span>
         <span class="rail-copy">
-          <strong>Trade Sim &amp; Analyst</strong>
-          <small>1h–12h Setup, Wallet &amp; AI Q&amp;A</small>
+          <strong>Trade Sim &amp; Coach</strong>
+          <small>1D–1M Sim, Wallet &amp; AI Q&amp;A</small>
         </span>
       </button>
 
@@ -62,7 +66,7 @@
 
       <div class="rail-footer-card">
         <div class="rail-foot-title">ZERO-DB ARCHITECTURE</div>
-        <p>100% RAM-only virtual paper money ($100k). Export/reload <code>.json</code> snapshots in Tab 3 to revisit any past simulation weeks later.</p>
+        <p>100% RAM-only virtual paper money. Export/reload <code>.json</code> snapshots in Tab 3 to revisit any past simulation weeks later.</p>
       </div>
     </nav>
 
@@ -73,19 +77,19 @@
       <!-- VIEW 1: 10-YEAR MARKET RESEARCH & AI BULL/BASE/BEAR SCENARIOS  -->
       <!-- ============================================================== -->
       <section id="viewMarket" class="view-pane active">
-        <!-- First-Time Investor 3-Step Guided Strip -->
-        <div class="beginner-strip">
+        <!-- First-Time Investor 3-Step Guided Strip (Shown in Guided Mode) -->
+        <div class="beginner-strip" id="beginnerGuideStrip">
           <div class="b-step active"><b>Step 1:</b> Pick a company &amp; check its 10-Year Growth vs. Worst Drop</div>
           <div class="b-step"><b>Step 2:</b> Practice a risk-free trade with an automatic Safety Stop-Loss</div>
-          <div class="b-step"><b>Step 3:</b> Fast-forward <code>+1h / +4h / +12h</code> &amp; check your Investor Readiness Score</div>
+          <div class="b-step"><b>Step 3:</b> Step forward <code>+1 Day / +1 Week / +1 Month</code> &amp; check your Readiness Score</div>
         </div>
 
         <div class="market-view-grid">
           <aside class="dock-left">
             <div class="panel">
               <div class="panel-bar">
-                <span>SELECT A SHARE (NASDAQ / NYSE)</span>
-                <span class="mono-muted" id="simTickCounter">Sim: +0h</span>
+                <span id="watchlistPanelTitle">SELECT A SHARE (NASDAQ / NYSE)</span>
+                <span class="mono-muted" id="simTickCounter">Sim: Day 0</span>
               </div>
               <div class="quote-ladder" id="quoteLadder"></div>
               <button type="button" class="jump-trade-btn" id="jumpToTradeBtn">⚡ Step 2: Practice Buying / Selling This Share →</button>
@@ -120,15 +124,15 @@
                 <svg id="priceSvg" class="price-svg" viewBox="0 0 760 245" preserveAspectRatio="none"></svg>
                 <div class="chart-legend-row">
                   <span><i class="lg-line price"></i> Share Price</span>
-                  <span><i class="lg-line sma50"></i> Recent Trend (Short Avg)</span>
-                  <span><i class="lg-line sma200"></i> Long-Term Baseline Avg</span>
+                  <span><i class="lg-line sma50"></i> Medium Trend (SMA-50)</span>
+                  <span><i class="lg-line sma200"></i> Long-Term Baseline (SMA-200)</span>
                 </div>
               </div>
             </div>
 
             <div class="panel">
               <div class="panel-bar">
-                <span>🧠 AI 12-MONTH OUTLOOK — WHAT COULD GO RIGHT OR WRONG?</span>
+                <span id="scenarioPanelTitle">🧠 AI 12-MONTH OUTLOOK — WHAT COULD GO RIGHT OR WRONG?</span>
                 <span class="llm-chip">LiteLLM • Grounded in 10Y History &amp; Company Filings</span>
               </div>
               <div class="scenario-cards" id="scenarioCards"></div>
@@ -138,59 +142,101 @@
       </section>
 
       <!-- ============================================================== -->
-      <!-- VIEW 2: 1h-12h TRADE SIMULATOR, VIRTUAL ACCOUNT & AI ANALYST   -->
+      <!-- VIEW 2: 1D-1M TRADE SIMULATOR, PRO BUILDER, WALLET & ANALYST   -->
       <!-- ============================================================== -->
       <section id="viewTrade" class="view-pane hidden">
-        <!-- Intraday Horizon Simulation Control Strip -->
+        <!-- Daily / Weekly / Monthly Simulation Control Strip -->
         <div class="panel sim-bar-panel">
           <div class="sim-bar-flex">
             <div>
-              <div class="sim-bar-title">⏱ STEP 3: FAST-FORWARD THE MARKET (+1h / +4h / +12h) TO TEST YOUR TRADE</div>
-              <div class="mono-muted" id="simClockReadout">Place a virtual trade below, then click +1h, +4h, or +12h to see how real market volatility &amp; your Safety Stop-Loss perform.</div>
+              <div class="sim-bar-title" id="simBarTitle">⏱ STEP 3: ADVANCE MARKET TIME (+1 DAY / +1 WEEK / +1 MONTH)</div>
+              <div class="mono-muted" id="simClockReadout">Matches daily &amp; 10-year indicators (SMA-50/200, 14-day RSI, Daily Volatility) — auto-triggers Target &amp; Stop-Loss orders.</div>
             </div>
             <div class="term-controls">
-              <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Auto-Play</button>
-              <button class="sim-btn horizon" id="step1hBtn" type="button" title="Fast-forward 1 market hour">⏩ +1h</button>
-              <button class="sim-btn horizon" id="step4hBtn" type="button" title="Fast-forward 4 market hours">⏩ +4h</button>
-              <button class="sim-btn horizon" id="step12hBtn" type="button" title="Fast-forward 12 market hours (~2 trading days)">⏩ +12h</button>
-              <button class="sim-btn down-shock" id="shockDownBtn" type="button" title="Test how your Stop-Loss protects you in a sudden drop">-3% Drop</button>
-              <button class="sim-btn up-shock" id="shockUpBtn" type="button" title="Test how your Profit Target locks in gains">+3% Jump</button>
-              <button class="sim-btn subtle" id="stepTickBtn" type="button">+15m</button>
+              <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Auto-Play Days</button>
+              <button class="sim-btn horizon" id="step1dBtn" type="button" title="Advance 1 trading day">⏩ +1 Day</button>
+              <button class="sim-btn horizon" id="step5dBtn" type="button" title="Advance 1 trading week (5 days)">⏩ +1 Week (5D)</button>
+              <button class="sim-btn horizon" id="step21dBtn" type="button" title="Advance 1 trading month (21 days)">⏩ +1 Month (21D)</button>
+              <button class="sim-btn down-shock" id="shockDownBtn" type="button" title="Simulate sudden -3% market drop">-3% Drop</button>
+              <button class="sim-btn up-shock" id="shockUpBtn" type="button" title="Simulate +3% breakout rally">+3% Rally</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRO MODE ONLY: Custom Simulation Engine Builder From Scratch -->
+        <div class="panel pro-builder-panel hidden" id="proSimBuilderPanel">
+          <div class="panel-bar">
+            <span>⚙️ PRO SIMULATION ENGINE CONFIGURATOR — BUILD YOUR OWN SIM PARAMETERS</span>
+            <span class="llm-chip">Pro Quant Mode Unlocked</span>
+          </div>
+          <div class="pro-config-grid">
+            <label>Starting Capital ($)
+              <select id="proCapSelect">
+                <option value="10000">$10,000 (Micro)</option>
+                <option value="50000">$50,000 (Active Retail)</option>
+                <option value="100000" selected>$100,000 (Standard)</option>
+                <option value="250000">$250,000 (PM Pod)</option>
+                <option value="1000000">$1,000,000 (Institutional)</option>
+              </select>
+            </label>
+            <label>Reward : Risk Multiple
+              <select id="proRrSelect">
+                <option value="1.2">1.2 : 1 (Tight Scalp)</option>
+                <option value="1.6" selected>1.6 : 1 (Balanced Swing)</option>
+                <option value="2.0">2.0 : 1 (Trend Runner)</option>
+                <option value="2.5">2.5 : 1 (Asymmetric)</option>
+              </select>
+            </label>
+            <label>Slippage (bps)
+              <input type="number" id="proSlipInput" min="0" max="50" step="1" value="5" />
+            </label>
+            <label>Commission ($ / fill)
+              <input type="number" id="proCommInput" min="0" max="25" step="0.5" value="1.0" />
+            </label>
+            <label>Market Regime Stress
+              <select id="proRegimeSelect">
+                <option value="normal" selected>Normal 1.0x σ (Historical)</option>
+                <option value="chop">High-Vol Chop (1.7x σ, 0 Drift)</option>
+                <option value="bear">Bear Stress (2.1x σ, Negative Drift)</option>
+              </select>
+            </label>
+            <div style="display:flex;align-items:flex-end;">
+              <button type="button" class="jump-trade-btn" style="margin:0;" id="applyProSimBtn">Apply &amp; Re-Seed Sim</button>
             </div>
           </div>
         </div>
 
         <div class="trade-view-grid">
-          <!-- Column A: Order Entry + 1h-12h Signal Edge Preview + Ask AI Analyst -->
+          <!-- Column A: Order Entry + 55-60% Setup Preview + Ask AI Analyst -->
           <div class="dock-center">
             <div class="panel">
               <div class="panel-bar">
-                <span>PRACTICE ORDER TICKET ($100K VIRTUAL MONEY — ZERO REAL RISK)</span>
+                <span id="orderPanelTitle">PRACTICE ORDER TICKET ($100K VIRTUAL MONEY — ZERO REAL RISK)</span>
                 <span class="mono-muted" id="bidAskSpreadLbl">Sell / Buy Price</span>
               </div>
 
               <form id="orderTicketForm" class="ticket-form">
                 <div class="side-toggle">
-                  <button type="button" class="side-btn buy active" id="btnSideBuy">BUY SHARES (Expect Rise)</button>
-                  <button type="button" class="side-btn sell" id="btnSideSell">SELL SHARES (Take Profit / Exit)</button>
+                  <button type="button" class="side-btn buy active" id="btnSideBuy">BUY SHARES (Long)</button>
+                  <button type="button" class="side-btn sell" id="btnSideSell">SELL SHARES (Exit)</button>
                 </div>
 
                 <div class="field-row three">
-                  <label>Company Share
+                  <label>Symbol
                     <select id="ticketSymbol"></select>
                   </label>
-                  <label>How to Buy / Sell
+                  <label>Order Execution Type
                     <select id="ticketOrderType">
-                      <option value="MARKET">Buy/Sell Immediately (Market)</option>
-                      <option value="LIMIT">Wait for My Target Price (Limit)</option>
-                      <option value="STOP_LOSS">Auto-Protect Against Loss (Stop-Loss)</option>
+                      <option value="MARKET">Immediate (Market)</option>
+                      <option value="LIMIT">Target Price (Limit)</option>
+                      <option value="STOP_LOSS">Auto-Protect Loss (Stop-Loss)</option>
                     </select>
                   </label>
-                  <label>Test Timeframe
+                  <label>Holding Horizon
                     <select id="ticketHorizon">
-                      <option value="1">Next +1 Hour</option>
-                      <option value="4" selected>Next +4 Hours</option>
-                      <option value="12">Next +12 Hours</option>
+                      <option value="1">1 Trading Day (+1D)</option>
+                      <option value="5" selected>1 Trading Week (+5D)</option>
+                      <option value="21">1 Trading Month (+21D)</option>
                     </select>
                   </label>
                 </div>
@@ -243,8 +289,8 @@
 
           <!-- Column B: Investor Readiness Scorecard + Virtual Account + Blotters -->
           <div class="dock-right">
-            <!-- NEW: First-Time Investor Readiness & Discipline Scorecard -->
-            <div class="panel readiness-panel">
+            <!-- First-Time Investor Readiness & Discipline Scorecard (Shown in Guided Mode) -->
+            <div class="panel readiness-panel" id="readinessPanel">
               <div class="panel-bar">
                 <span>🧭 YOUR MARKET READINESS &amp; HABIT SCORE</span>
                 <span class="guard-pill" id="readinessBadge">Score: 85/100</span>
@@ -254,7 +300,7 @@
 
             <div class="panel">
               <div class="panel-bar">
-                <span>YOUR $100,000 VIRTUAL WALLET</span>
+                <span id="walletPanelTitle">YOUR $100,000 VIRTUAL WALLET</span>
                 <span class="guard-pill" id="cooldownBadge">🔒 24h Anti-Impulse Lock</span>
               </div>
               <div class="acct-grid" id="accountGrid"></div>
@@ -281,7 +327,7 @@
             <div class="panel">
               <div class="panel-bar">
                 <span>ACTIVE SAFETY STOPS &amp; TARGETS (<span id="workCount">0</span>)</span>
-                <span class="mono-muted">Auto-Triggers on +1h/+4h/+12h</span>
+                <span class="mono-muted">Auto-Triggers on +1D/+1W/+1M</span>
               </div>
               <div class="blotter-box" id="workingOrdersBox"></div>
             </div>
@@ -345,6 +391,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

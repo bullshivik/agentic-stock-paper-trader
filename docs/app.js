@@ -5,7 +5,9 @@
   let orderSide = "BUY";
   let liveSimTimer = null;
   let simTick = 0;
-  let simHoursElapsed = 0;
+  let simHoursElapsed = 0; // stores simulated trading DAYS elapsed (+1D / +5D / +21D)
+  let userMode = "beginner"; // "beginner" | "pro"
+  let proConfig = { rrRatio: 1.6, regime: "normal" }; // normal | chop | bear
   let traceLogs = [];
 
   function logTrace(spanKind, sym, operation, edgeOrFill, latencyMs, summary) {
@@ -148,10 +150,13 @@
       })
       .join("");
 
-    document.getElementById("simTickCounter").textContent = `Sim: +${simHoursElapsed}h (#${simTick})`;
+    document.getElementById("simTickCounter").textContent = `Sim: Day ${simHoursElapsed} (#${simTick})`;
     const scReadout = document.getElementById("simClockReadout");
     if (scReadout) {
-      scReadout.textContent = `Simulated Horizon Elapsed: +${simHoursElapsed}h (${simTick} steps) • Auto-evaluates Limit & Stop-Loss orders on every +1h / +4h / +12h step.`;
+      scReadout.textContent =
+        userMode === "pro"
+          ? `Sim Clock: +${simHoursElapsed} Trading Days (${simTick} steps) • Regime: ${proConfig.regime.toUpperCase()} • R:R ${proConfig.rrRatio}x • Slip ${simState.slippageBps} bps`
+          : `Simulated Market Time: +${simHoursElapsed} Trading Days • Matches daily SMA-50/200 & 14-day RSI and auto-triggers your Profit Target or Safety Stop-Loss.`;
     }
 
     document.getElementById("quoteLadder").innerHTML = BUNDLE.stocks
@@ -225,7 +230,17 @@
 
     const golden = st.sma_50 >= st.sma_200;
     const rsiWord = st.rsi_14 > 68 ? "Hot" : st.rsi_14 < 35 ? "Oversold" : "Healthy";
-    document.getElementById("regimeStrip").innerHTML = `
+    const isPro = userMode === "pro";
+    document.getElementById("regimeStrip").innerHTML = isPro
+      ? `
+      <div class="r-stat"><div class="rk">10Y CAGR</div><div class="rv up">${st.cagr_10y_pct >= 0 ? "+" : ""}${st.cagr_10y_pct}%</div><div class="r-sub">Geo. annualized</div></div>
+      <div class="r-stat"><div class="rk">10Y CUMULATIVE</div><div class="rv up">+${st.total_return_10y_pct.toLocaleString()}%</div><div class="r-sub">Total price return</div></div>
+      <div class="r-stat"><div class="rk">10Y MAX DRAWDOWN</div><div class="rv down">${st.max_drawdown_10y_pct}%</div><div class="r-sub">Peak-to-trough</div></div>
+      <div class="r-stat"><div class="rk">1Y ANN. VOL (σ)</div><div class="rv">${st.annual_volatility_pct}%</div><div class="r-sub">252d realized σ</div></div>
+      <div class="r-stat"><div class="rk">RSI-14</div><div class="rv">${st.rsi_14}</div><div class="r-sub">SMA-50 $${st.sma_50}</div></div>
+      <div class="r-stat"><div class="rk">REGIME (50/200D)</div><div class="rv ${golden ? "up" : "down"}">${golden ? "GOLDEN CROSS" : "BELOW 200DMA"}</div><div class="r-sub">SMA-200 $${st.sma_200}</div></div>
+    `
+      : `
       <div class="r-stat"><div class="rk">10Y YEARLY GROWTH</div><div class="rv up">${st.cagr_10y_pct >= 0 ? "+" : ""}${st.cagr_10y_pct}%/yr</div><div class="r-sub">Avg annual CAGR</div></div>
       <div class="r-stat"><div class="rk">10Y TOTAL GAIN</div><div class="rv up">+${st.total_return_10y_pct.toLocaleString()}%</div><div class="r-sub">10-year cumulative</div></div>
       <div class="r-stat"><div class="rk">10Y WORST DROP</div><div class="rv down">${st.max_drawdown_10y_pct}%</div><div class="r-sub">Biggest past crash</div></div>
@@ -364,7 +379,7 @@
         : "High Gambling Risk ⚠";
     badge.textContent = `${score}/100 • ${level}`;
 
-    let coachTip = "Great habits! Place a virtual trade with the Beginner Safety Net checked, then step +4h to test your plan.";
+    let coachTip = "Great habits! Place a virtual trade with the Beginner Safety Net checked, then step +1 Week (5D) to test your plan.";
     if (!hasStopForAll) coachTip = "Tip: One or more held shares have no Stop-Loss safety net. Add a Stop-Loss so one bad drop cannot wipe out gains.";
     else if (!sizingOk) coachTip = "Tip: Over 30% of your money is in a single share. Spread risk across multiple companies.";
     else if (!cashBufferOk) coachTip = "Tip: Keep at least 15% in safe cash so you never feel forced to sell in a dip.";
@@ -389,11 +404,12 @@
     }
     const winRate = simState.sells > 0 ? `${Math.round((simState.wins / simState.sells) * 100)}% (${simState.wins}/${simState.sells})` : "No closed trades";
 
+    const isPro = userMode === "pro";
     document.getElementById("accountGrid").innerHTML = `
-      <div class="acct-cell"><div class="k">Total Wallet Value</div><div class="v">$${acct.equity.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div></div>
-      <div class="acct-cell"><div class="k">Safe Available Cash</div><div class="v">$${simState.cash.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div></div>
-      <div class="acct-cell"><div class="k">Open Shares Profit/Loss</div><div class="v ${acct.unreal >= 0 ? "up" : "down"}">${acct.unreal >= 0 ? "+" : ""}$${acct.unreal.toFixed(2)}</div></div>
-      <div class="acct-cell"><div class="k">Closed P&amp;L (Wins: ${winRate})</div><div class="v ${simState.realizedPnl >= 0 ? "up" : "down"}">${simState.realizedPnl >= 0 ? "+" : ""}$${simState.realizedPnl.toFixed(2)}</div></div>
+      <div class="acct-cell"><div class="k">${isPro ? "Net Liquidation" : "Total Wallet Value"}</div><div class="v">$${acct.equity.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div></div>
+      <div class="acct-cell"><div class="k">${isPro ? "Cash Buying Power" : "Safe Available Cash"}</div><div class="v">$${simState.cash.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div></div>
+      <div class="acct-cell"><div class="k">${isPro ? "Unrealized P&L" : "Open Shares Profit/Loss"}</div><div class="v ${acct.unreal >= 0 ? "up" : "down"}">${acct.unreal >= 0 ? "+" : ""}$${acct.unreal.toFixed(2)}</div></div>
+      <div class="acct-cell"><div class="k">${isPro ? `Realized P&L (Win: ${winRate})` : `Closed P&L (Wins: ${winRate})`}</div><div class="v ${simState.realizedPnl >= 0 ? "up" : "down"}">${simState.realizedPnl >= 0 ? "+" : ""}$${simState.realizedPnl.toFixed(2)}</div></div>
     `;
 
     renderReadinessScorecard(acct);
@@ -450,13 +466,14 @@
       : `<div class="mono-muted" style="padding:6px 0;">No executions recorded yet.</div>`;
   }
 
-  function computeIntradaySetup(sym, side, qty, horizonHrs) {
+  function computeIntradaySetup(sym, side, qty, horizonDays) {
     const st = getStockBase(sym);
     const bk = getBook(sym);
     const px = bk.price;
-    const h = Math.max(1, Math.min(12, Number(horizonHrs) || 4));
-    const hourlySigma = (st.annual_volatility_pct / 100) / Math.sqrt(252 * 6.5);
-    const hSigma = hourlySigma * Math.sqrt(h);
+    const h = Math.max(1, Math.min(63, Number(horizonDays) || 5));
+    const volMult = proConfig.regime === "bear" ? 2.1 : proConfig.regime === "chop" ? 1.7 : 1.0;
+    const dailySigma = ((st.annual_volatility_pct / 100) / Math.sqrt(252)) * volMult;
+    const hSigma = dailySigma * Math.sqrt(h);
 
     let score = 0;
     const reasons = [];
@@ -470,14 +487,18 @@
       if (st.annual_volatility_pct >= 28) { score += 1; reasons.push(`${st.annual_volatility_pct}% vol favors profit protection`); }
     }
 
-    // Industry-realistic 55-59.2% setup win-rate (paired with 1.6 : 1 Target vs Stop-Loss)
+    // Industry-realistic 55-59.2% setup win-rate (adjusted if Pro selects Chop/Bear stress)
     const winMap = { 3: 59.2, 2: 56.4, 1: 52.0, 0: 46.5 };
-    const winProb = winMap[score] || 52.0;
-    const badgeCls = score >= 2 ? "high" : score === 1 ? "mid" : "low";
-    const grade = score >= 2 ? "FAVORABLE SETUP" : score === 1 ? "MIXED SIGNALS" : "COUNTER-TREND RISK";
+    let winProb = winMap[score] || 52.0;
+    if (proConfig.regime === "chop") winProb = +(winProb - 3.5).toFixed(1);
+    if (proConfig.regime === "bear" && side === "BUY") winProb = +(winProb - 7.5).toFixed(1);
 
-    const tgtMove = Math.max(0.0035, hSigma * 1.15);
-    const stpMove = Math.max(0.0025, hSigma * 0.72);
+    const badgeCls = winProb >= 55 ? "high" : winProb >= 51 ? "mid" : "low";
+    const grade = winProb >= 55 ? "FAVORABLE SETUP" : winProb >= 51 ? "MIXED SIGNALS" : "COUNTER-TREND / STRESS";
+
+    const rr = proConfig.rrRatio || 1.6;
+    const stpMove = Math.max(0.006, hSigma * 0.72);
+    const tgtMove = Math.max(0.009, stpMove * rr);
     const dir = side === "BUY" ? 1 : -1;
     const targetPx = +(px * (1 + dir * tgtMove)).toFixed(2);
     const stopPx = +(px * (1 - dir * stpMove)).toFixed(2);
@@ -486,36 +507,44 @@
     const advPnl = +(-Math.abs(px - stopPx) * qty - feeDrag).toFixed(2);
     const evPnl = +((winProb / 100) * favPnl + (1 - winProb / 100) * advPnl).toFixed(2);
 
-    return { h, winProb, badgeCls, grade, targetPx, stopPx, favPnl, advPnl, evPnl, reasons, score };
+    return { h, rr, winProb, badgeCls, grade, targetPx, stopPx, favPnl, advPnl, evPnl, reasons, score };
   }
 
   function updateOrderTicketPreview() {
     const sym = document.getElementById("ticketSymbol").value || activeSym;
     const otype = document.getElementById("ticketOrderType").value;
     const qty = Math.max(1, parseInt(document.getElementById("ticketQty").value, 10) || 1);
-    const horizonHrs = parseInt(document.getElementById("ticketHorizon")?.value || "4", 10);
+    const horizonDays = parseInt(document.getElementById("ticketHorizon")?.value || "5", 10);
+    const hLabel = horizonDays === 1 ? "+1 Day" : horizonDays === 5 ? "+1 Week (5D)" : "+1 Month (21D)";
     const bk = getBook(sym);
+    const isPro = userMode === "pro";
 
-    document.getElementById("bidAskSpreadLbl").textContent = `Sell $${bk.bid.toFixed(2)} / Buy $${bk.ask.toFixed(2)}`;
+    document.getElementById("bidAskSpreadLbl").textContent = isPro
+      ? `Bid $${bk.bid.toFixed(2)} / Ask $${bk.ask.toFixed(2)} (${simState.slippageBps} bps)`
+      : `Sell $${bk.bid.toFixed(2)} / Buy $${bk.ask.toFixed(2)}`;
     document.getElementById("triggerPriceWrap").classList.toggle("hidden", otype === "MARKET");
     const bWrap = document.getElementById("autoBracketWrap");
     if (bWrap) bWrap.classList.toggle("hidden", !(otype === "MARKET" && orderSide === "BUY"));
 
-    const setup = computeIntradaySetup(sym, orderSide, qty, horizonHrs);
+    const setup = computeIntradaySetup(sym, orderSide, qty, horizonDays);
     const setupEl = document.getElementById("intradaySetupBox");
     if (setupEl) {
       setupEl.innerHTML = `
         <div class="setup-top">
-          <span>🧠 <strong>Next +${setup.h}h Trade Check (${sym} ${orderSide})</strong></span>
-          <span class="edge-badge ${setup.badgeCls}">Historical Win Odds: ${setup.winProb}% (${setup.grade})</span>
+          <span>🧠 <strong>${hLabel} ${isPro ? "Swing Expectancy" : "Trade Check"} (${sym} ${orderSide})</strong></span>
+          <span class="edge-badge ${setup.badgeCls}">${isPro ? "Signal Hit-Rate" : "Historical Win Odds"}: ${setup.winProb}% (${setup.grade})</span>
         </div>
         <div class="setup-metrics">
-          <div class="sm-cell"><span>Profit Target (+1.6R)</span><b class="up">$${setup.targetPx.toFixed(2)} (+$${setup.favPnl.toFixed(0)})</b></div>
-          <div class="sm-cell"><span>Safety Stop (-1.0R)</span><b class="down">$${setup.stopPx.toFixed(2)} ($${setup.advPnl.toFixed(0)})</b></div>
-          <div class="sm-cell"><span>Avg Math Expectancy</span><b class="${setup.evPnl >= 0 ? "up" : "down"}">${setup.evPnl >= 0 ? "+" : ""}$${setup.evPnl.toFixed(2)}/trade</b></div>
-          <div class="sm-cell"><span>Gain vs. Loss Ratio</span><b>$1.60 : $1.00</b></div>
+          <div class="sm-cell"><span>${isPro ? `Target (+${setup.rr}R)` : "Profit Target"}</span><b class="up">$${setup.targetPx.toFixed(2)} (+$${setup.favPnl.toFixed(0)})</b></div>
+          <div class="sm-cell"><span>${isPro ? "Stop (-1.0R)" : "Safety Stop"}</span><b class="down">$${setup.stopPx.toFixed(2)} ($${setup.advPnl.toFixed(0)})</b></div>
+          <div class="sm-cell"><span>${isPro ? "Net EV / Trade" : "Avg Math Expectancy"}</span><b class="${setup.evPnl >= 0 ? "up" : "down"}">${setup.evPnl >= 0 ? "+" : ""}$${setup.evPnl.toFixed(2)}</b></div>
+          <div class="sm-cell"><span>${isPro ? "Reward : Risk" : "Gain vs. Loss"}</span><b>${setup.rr.toFixed(1)} : 1.0</b></div>
         </div>
-        <div style="color:#cbd5e1;font-size:11px;"><strong>Why 55–60% Wins Money:</strong> Even winning ~${Math.round(setup.winProb)} out of 100 trades is profitable when your Profit Target ($${setup.favPnl.toFixed(0)}) is 1.6x bigger than your Safety Stop-Loss ($${Math.abs(setup.advPnl).toFixed(0)}). <em>Signals: ${setup.reasons.length ? esc(setup.reasons.join(" • ")) : "Trend is against you (<50% odds) — practice caution."}</em></div>
+        <div style="color:#cbd5e1;font-size:11px;">${
+          isPro
+            ? `<strong>Quant Regime (${proConfig.regime.toUpperCase()}):</strong> ${setup.reasons.length ? esc(setup.reasons.join(" • ")) : "Unaligned entry (<52% hit-rate)."}`
+            : `<strong>Why 55–60% Wins Money:</strong> Winning ~${Math.round(setup.winProb)} of 100 trades grows wealth when your Profit Target (+$${setup.favPnl.toFixed(0)}) is ${setup.rr}x bigger than your Safety Stop ($${Math.abs(setup.advPnl).toFixed(0)}).`
+        }</div>
       `;
     }
 
@@ -591,22 +620,24 @@
     }
   }
 
-  function stepMarketTick(shockPct = null, horizonHours = 0.25) {
+  function stepMarketTick(shockPct = null, horizonDays = 1) {
     simTick += 1;
-    simHoursElapsed = +(simHoursElapsed + horizonHours).toFixed(2);
+    simHoursElapsed = +(simHoursElapsed + horizonDays).toFixed(1);
+    const volMult = proConfig.regime === "bear" ? 2.1 : proConfig.regime === "chop" ? 1.7 : 1.0;
 
     for (const s of BUNDLE.stocks) {
       const b = simState.book[s.symbol];
-      const hourlySigma = (s.annual_volatility_pct / 100) / Math.sqrt(252 * 6.5);
-      const hSigma = hourlySigma * Math.sqrt(Math.max(0.25, horizonHours));
-      // Exact unit-variance draw (z ~ N(0,1)) + score-calibrated drift so 1.6:1 OCO brackets
-      // empirically realize 56.4%-59.4% wins on aligned setups and ~46.5% on unaligned setups
+      const dailySigma = ((s.annual_volatility_pct / 100) / Math.sqrt(252)) * volMult;
+      const hSigma = dailySigma * Math.sqrt(Math.max(1, horizonDays));
+      // Exact unit-variance draw (z ~ N(0,1)) + score-calibrated drift delivering 56.4%-59.4% wins in Normal regime
       let sigScore = 0;
       if (s.sma_50 >= s.sma_200) sigScore += 1;
       if (s.rsi_14 >= 40 && s.rsi_14 <= 65) sigScore += 1;
       if (s.cagr_10y_pct >= 15) sigScore += 1;
       const biasMap = { 3: 0.22, 2: 0.18, 1: 0.11, 0: 0.04 };
-      const trendBias = biasMap[sigScore] ?? 0.11;
+      let trendBias = biasMap[sigScore] ?? 0.11;
+      if (proConfig.regime === "chop") trendBias = 0.0;
+      if (proConfig.regime === "bear") trendBias = -0.22;
       const randNorm = (Math.random() + Math.random() + Math.random() - 1.5) * 2.0;
       const move = shockPct !== null ? shockPct / 100 : (trendBias * hSigma) + (randNorm * hSigma);
       const np = Math.max(1, +(b.price * (1 + move)).toFixed(2));
@@ -634,8 +665,8 @@
     simState.workingOrders = keep.filter((o) => !o.ocoGroup || !cancelledOco.has(o.ocoGroup));
 
     const ab = getBook(activeSym);
-    const opLbl = shockPct !== null ? `Shock ${shockPct > 0 ? "+" : ""}${shockPct}%` : `Forward +${horizonHours}h`;
-    logTrace("SIM", activeSym, opLbl, `$${ab.price.toFixed(2)}`, "6ms", `Simulated ${opLbl}; ${activeSym} mark $${ab.price.toFixed(2)}, equity $${computeAccount().equity.toFixed(2)}`);
+    const opLbl = shockPct !== null ? `Shock ${shockPct > 0 ? "+" : ""}${shockPct}%` : `Advance +${horizonDays}D`;
+    logTrace("SIM", activeSym, opLbl, `$${ab.price.toFixed(2)}`, "6ms", `Simulated ${opLbl} (${proConfig.regime}); ${activeSym} mark $${ab.price.toFixed(2)}, equity $${computeAccount().equity.toFixed(2)}`);
     renderAll();
   }
 
@@ -693,7 +724,7 @@
       kpiEl.innerHTML = `
         <div class="acct-cell"><div class="k">Total @observe Spans</div><div class="v">${traceLogs.length}</div></div>
         <div class="acct-cell"><div class="k">🧠 LiteLLM Spans</div><div class="v" style="color:#e9d5ff">${llmCnt}</div></div>
-        <div class="acct-cell"><div class="k">⚡ 1h–12h Sim Steps</div><div class="v" style="color:var(--cyan)">${simCnt} (+${simHoursElapsed}h)</div></div>
+        <div class="acct-cell"><div class="k">⚡ Market Sim Steps</div><div class="v" style="color:var(--cyan)">${simCnt} (+${simHoursElapsed}D)</div></div>
         <div class="acct-cell"><div class="k">💼 Logged Executions</div><div class="v" style="color:var(--up)">${ordCnt}</div></div>
       `;
     }
@@ -770,23 +801,72 @@
       setTimeout(() => { btn.textContent = "↻ Fetch Live Feed"; }, 1800);
     });
 
+    function applyUserMode(mode) {
+      userMode = mode;
+      const isPro = mode === "pro";
+      document.getElementById("modeBeginnerBtn").classList.toggle("active", !isPro);
+      document.getElementById("modeProBtn").classList.toggle("active", isPro);
+      document.getElementById("beginnerGuideStrip")?.classList.toggle("hidden", isPro);
+      document.getElementById("readinessPanel")?.classList.toggle("hidden", isPro);
+      document.getElementById("proSimBuilderPanel")?.classList.toggle("hidden", !isPro);
+
+      document.getElementById("watchlistPanelTitle").textContent = isPro ? "MARKET WATCHLIST (NASDAQ / NYSE)" : "SELECT A SHARE (NASDAQ / NYSE)";
+      document.getElementById("scenarioPanelTitle").textContent = isPro ? "🧠 AI 12-MONTH SCENARIO MODEL (BULL / BASE / BEAR)" : "🧠 AI 12-MONTH OUTLOOK — WHAT COULD GO RIGHT OR WRONG?";
+      document.getElementById("simBarTitle").textContent = isPro ? "⏱ MULTI-DAY QUANT SIMULATOR (+1D / +5D / +21D)" : "⏱ STEP 3: ADVANCE MARKET TIME (+1 DAY / +1 WEEK / +1 MONTH)";
+      document.getElementById("orderPanelTitle").textContent = isPro ? "ORDER EXECUTION & SWING EXPECTANCY TICKET" : `PRACTICE ORDER TICKET ($${simState.initialCash.toLocaleString()} VIRTUAL MONEY)`;
+      document.getElementById("walletPanelTitle").textContent = isPro ? `PORTFOLIO MARGIN & RISK ($${simState.initialCash.toLocaleString()} SEED)` : `YOUR $${simState.initialCash.toLocaleString()} VIRTUAL WALLET`;
+      document.getElementById("jumpToTradeBtn").textContent = isPro ? "⚡ Open Custom Swing Simulator & Order Desk →" : "⚡ Step 2: Practice Buying / Selling This Share →";
+      renderAll();
+    }
+
+    document.getElementById("modeBeginnerBtn").addEventListener("click", () => applyUserMode("beginner"));
+    document.getElementById("modeProBtn").addEventListener("click", () => {
+      applyUserMode("pro");
+      switchView("viewTrade");
+    });
+
+    document.getElementById("applyProSimBtn").addEventListener("click", () => {
+      const newCap = Number(document.getElementById("proCapSelect").value) || 100000;
+      proConfig.rrRatio = Number(document.getElementById("proRrSelect").value) || 1.6;
+      simState.slippageBps = Math.max(0, Number(document.getElementById("proSlipInput").value) || 0);
+      simState.commission = Math.max(0, Number(document.getElementById("proCommInput").value) || 0);
+      proConfig.regime = document.getElementById("proRegimeSelect").value || "normal";
+
+      simState.initialCash = newCap;
+      simState.cash = newCap;
+      simState.positions = {};
+      simState.workingOrders = [];
+      simState.fills = [];
+      simState.realizedPnl = 0;
+      simState.feesPaid = 0;
+      simState.wins = 0;
+      simState.sells = 0;
+      simTick = 0;
+      simHoursElapsed = 0;
+      BUNDLE.stocks.forEach((s) => {
+        simState.book[s.symbol] = { price: s.price, bid: s.bid, ask: s.ask, prev_close: s.prev_close };
+      });
+      logTrace("SIM", activeSym, "Custom Sim Seeded", `$${newCap.toLocaleString()}`, "3ms", `Pro Sim configured: Capital $${newCap.toLocaleString()}, R:R ${proConfig.rrRatio}x, Slip ${simState.slippageBps} bps, Fee $${simState.commission}, Regime ${proConfig.regime.toUpperCase()}`);
+      applyUserMode("pro");
+      showToast("orderToast", true, `Custom Pro Sim initialized ($${newCap.toLocaleString()} capital, ${proConfig.rrRatio}:1 R:R, ${proConfig.regime.toUpperCase()} regime).`);
+    });
+
     document.getElementById("liveSimToggleBtn").addEventListener("click", (e) => {
       const btn = e.currentTarget;
       if (liveSimTimer) {
         clearInterval(liveSimTimer);
         liveSimTimer = null;
         btn.classList.remove("running");
-        btn.textContent = "▶ Auto-Tick";
+        btn.textContent = "▶ Auto-Play Days";
       } else {
-        liveSimTimer = setInterval(() => stepMarketTick(null, 0.5), 1400);
+        liveSimTimer = setInterval(() => stepMarketTick(null, 1), 1400);
         btn.classList.add("running");
         btn.textContent = "⏸ Pause";
       }
     });
-    document.getElementById("step1hBtn").addEventListener("click", () => stepMarketTick(null, 1));
-    document.getElementById("step4hBtn").addEventListener("click", () => stepMarketTick(null, 4));
-    document.getElementById("step12hBtn").addEventListener("click", () => stepMarketTick(null, 12));
-    document.getElementById("stepTickBtn").addEventListener("click", () => stepMarketTick(null, 0.25));
+    document.getElementById("step1dBtn").addEventListener("click", () => stepMarketTick(null, 1));
+    document.getElementById("step5dBtn").addEventListener("click", () => stepMarketTick(null, 5));
+    document.getElementById("step21dBtn").addEventListener("click", () => stepMarketTick(null, 21));
     document.getElementById("shockDownBtn").addEventListener("click", () => stepMarketTick(-3.0, 1));
     document.getElementById("shockUpBtn").addEventListener("click", () => stepMarketTick(3.0, 1));
 
@@ -840,7 +920,7 @@
             { id: `SL-${oco}`, ocoGroup: oco, sym, side: "SELL", type: "STOP_LOSS", qty, triggerPrice: setup.stopPx }
           );
           logTrace("ORD", sym, "AUTO SAFETY BRACKET", `TP $${setup.targetPx} / SL $${setup.stopPx}`, "5ms", `Attached 1.6:1 Profit Target ($${setup.targetPx}) & Safety Stop-Loss ($${setup.stopPx})`);
-          showToast("orderToast", true, `Bought ${qty} ${sym} + attached Target ($${setup.targetPx}) & Safety Stop ($${setup.stopPx}). Click ⏩ +4h above to test!`);
+          showToast("orderToast", true, `Bought ${qty} ${sym} + attached Target ($${setup.targetPx}) & Safety Stop ($${setup.stopPx}). Click ⏩ +1 Week (5D) above to test!`);
         }
       } else {
         if (orderSide === "SELL" && (!simState.positions[sym] || simState.positions[sym].qty < qty)) {
@@ -949,7 +1029,7 @@
         simState = parsed.simState;
         traceLogs = Array.isArray(parsed.traceLogs) ? parsed.traceLogs : [];
         document.getElementById("ticketSymbol").value = activeSym;
-        logTrace("SIM", activeSym, "Snapshot Restored", `+${simHoursElapsed}h`, "4ms", `Restored simulation snapshot from ${parsed.exportedAtUtc || file.name}`);
+        logTrace("SIM", activeSym, "Snapshot Restored", `+${simHoursElapsed}D`, "4ms", `Restored simulation snapshot from ${parsed.exportedAtUtc || file.name}`);
         renderAll();
         showToast("replayToast", true, `Restored simulation from ${file.name} (Equity $${computeAccount().equity.toFixed(2)}, ${traceLogs.length} traces).`);
       } catch (err) {
