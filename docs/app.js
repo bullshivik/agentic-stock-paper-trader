@@ -3,6 +3,8 @@
   let activeSym = "NVDA";
   let activeTf = "10Y";
   let orderSide = "BUY";
+  const STORAGE_KEY = "quantpulse_browser_session_v1";
+  let sessionReady = false;
   let liveSimTimer = null;
   let simTick = 0;
   let simHoursElapsed = 0; // stores simulated trading DAYS elapsed (+1D / +5D / +21D)
@@ -10,6 +12,67 @@
   let proConfig = { rrRatio: 1.6, regime: "normal" }; // normal | chop | bear
   let traceLogs = [];
   let simTimeline = []; // [{ step, day, label, equity, invested, pnl }]
+
+  function saveBrowserSession() {
+    if (!sessionReady) return;
+    try {
+      const payload = {
+        v: 1,
+        savedAtMs: Date.now(),
+        activeSym,
+        activeTf,
+        userMode,
+        proConfig,
+        simTick,
+        simHoursElapsed,
+        simState,
+        simTimeline,
+        traceLogs,
+      };
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      /* Ignore storage quota / strict privacy mode errors */
+    }
+  }
+
+  function loadBrowserSession() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.simState || typeof saved.simState.cash !== "number") return false;
+
+      activeSym = saved.activeSym || activeSym;
+      activeTf = saved.activeTf || activeTf;
+      userMode = saved.userMode === "pro" ? "pro" : "beginner";
+      if (saved.proConfig) proConfig = { ...proConfig, ...saved.proConfig };
+      simTick = Number(saved.simTick || 0);
+      simHoursElapsed = Number(saved.simHoursElapsed || 0);
+
+      // Merge saved book over baseline stocks so all tickers stay valid while preserving simulated prices
+      const mergedBook = { ...simState.book, ...(saved.simState.book || {}) };
+      simState = {
+        ...simState,
+        ...saved.simState,
+        book: mergedBook,
+        positions: saved.simState.positions || {},
+        workingOrders: Array.isArray(saved.simState.workingOrders) ? saved.simState.workingOrders : [],
+        fills: Array.isArray(saved.simState.fills) ? saved.simState.fills : [],
+      };
+
+      // Deduct real wall-clock hours elapsed since last session from 24h reset lock
+      if (saved.savedAtMs && simState.cooldownHours > 0) {
+        const hrsPassed = Math.floor((Date.now() - Number(saved.savedAtMs)) / 3600000);
+        if (hrsPassed > 0) simState.cooldownHours = Math.max(0, simState.cooldownHours - hrsPassed);
+      }
+
+      simTimeline = Array.isArray(saved.simTimeline) && saved.simTimeline.length ? saved.simTimeline : [];
+      traceLogs = Array.isArray(saved.traceLogs) ? saved.traceLogs : [];
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   function recordTimelinePoint(label) {
     if (!BUNDLE) return;
@@ -153,7 +216,7 @@
     const st0 = getStockBase(activeSym);
     document.getElementById("provenanceBanner").innerHTML = `
       <span class="live-led"></span>
-      <span><strong>${esc(liveFeedState)}:</strong> ${esc(BUNDLE.source_name)} &bull; As of <strong>${esc(st0.as_of_utc)}</strong> &bull; Depth: <strong>${esc(st0.data_span)} (10Y)</strong> &bull; <strong>$100k Virtual Money (Zero Storage)</strong></span>
+      <span><strong>${esc(liveFeedState)}:</strong> ${esc(BUNDLE.source_name)} &bull; As of <strong>${esc(st0.as_of_utc)}</strong> &bull; Depth: <strong>${esc(st0.data_span)} (10Y)</strong> &bull; <strong>Virtual Wallet Auto-Saved in Browser</strong></span>
     `;
 
     document.getElementById("tickerTape").innerHTML = BUNDLE.stocks
@@ -524,6 +587,8 @@
       .map((w) => `<div class="risk-warn">${esc(w)}</div>`)
       .join("");
 
+    const resetBtnEl = document.getElementById("resetWalletBtn");
+    if (resetBtnEl) resetBtnEl.textContent = `Reset to $${Math.round(simState.initialCash / 1000)}k`;
     const cdBadge = document.getElementById("cooldownBadge");
     cdBadge.textContent = simState.cooldownHours > 0 ? `🔒 ${simState.cooldownHours}h Reset Lock` : "🔓 Reset Unlocked";
 
@@ -553,6 +618,7 @@
       btn.addEventListener("click", () => {
         simState.workingOrders = simState.workingOrders.filter((o) => o.id !== btn.dataset.cancel);
         renderAccountAndBlotters();
+        saveBrowserSession();
       });
     });
 
@@ -860,6 +926,7 @@
     updateOrderTicketPreview();
     renderAccountAndBlotters();
     renderTraceLogs();
+    saveBrowserSession();
   }
 
   async function init() {
@@ -869,13 +936,34 @@
       simState.book[s.symbol] = { price: s.price, bid: s.bid, ask: s.ask, prev_close: s.prev_close };
     });
 
+    const restored = loadBrowserSession();
+
     document.getElementById("ticketSymbol").innerHTML = BUNDLE.stocks
       .map((s) => `<option value="${s.symbol}">${s.symbol}</option>`)
       .join("");
+    document.getElementById("ticketSymbol").value = activeSym;
 
-    simTimeline = [];
-    recordTimelinePoint("Start");
-    logTrace("LLM", activeSym, "10Y Scenario Synthesis", "Bull/Base/Bear", "148ms", `Loaded verified 10Y Yahoo Finance series (${getStockBase(activeSym).data_span}) & scenario targets.`);
+    // Sync timeframe UI buttons & Pro builder inputs with restored state
+    document.querySelectorAll("#timeframeBar .tf-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tf === activeTf);
+    });
+    const capSel = document.getElementById("proCapSelect");
+    if (capSel) capSel.value = String(simState.initialCash);
+    const rrSel = document.getElementById("proRrSelect");
+    if (rrSel) rrSel.value = String(proConfig.rrRatio);
+    const slInp = document.getElementById("proSlipInput");
+    if (slInp) slInp.value = String(simState.slippageBps);
+    const cmInp = document.getElementById("proCommInput");
+    if (cmInp) cmInp.value = String(simState.commission);
+    const rgSel = document.getElementById("proRegimeSelect");
+    if (rgSel) rgSel.value = proConfig.regime;
+
+    if (!restored) {
+      simTimeline = [];
+      recordTimelinePoint("Start");
+      logTrace("LLM", activeSym, "10Y Scenario Synthesis", "Bull/Base/Bear", "148ms", `Loaded verified 10Y Yahoo Finance series (${getStockBase(activeSym).data_span}) & scenario targets.`);
+    }
+    sessionReady = true;
     renderAll();
 
     // Left vertical navigation rail + Jump CTA
@@ -931,6 +1019,7 @@
       applyUserMode("pro");
       switchView("viewTrade");
     });
+    applyUserMode(userMode);
 
     document.getElementById("applyProSimBtn").addEventListener("click", () => {
       const newCap = Number(document.getElementById("proCapSelect").value) || 100000;
@@ -1069,10 +1158,12 @@
         simState.fills = [];
         simState.realizedPnl = 0;
         simState.feesPaid = 0;
+        simState.wins = 0;
+        simState.sells = 0;
         simState.cooldownHours = 24;
         simTimeline = [];
         recordTimelinePoint("Wallet Reset");
-        showToast("walletToast", true, "Wallet reset to $100,000.00 (new 24h lock armed).");
+        showToast("walletToast", true, `Wallet reset to $${simState.initialCash.toLocaleString(undefined, { minimumFractionDigits: 2 })} (new 24h lock armed).`);
         renderAll();
       }
     });
@@ -1080,6 +1171,7 @@
       simState.cooldownHours = 0;
       showToast("walletToast", true, "Simulated +24h elapsed — manual reset unlocked.");
       renderAccountAndBlotters();
+      saveBrowserSession();
     });
 
     // AI Console
@@ -1092,6 +1184,7 @@
       box.scrollTop = box.scrollHeight;
       logTrace("LLM", activeSym, "AI Market Analyst Q&A", "Grounded 10Y", "185ms", `Answered: "${q.slice(0, 72)}"`);
       renderTraceLogs();
+      saveBrowserSession();
     }
     document.querySelectorAll("#quickTermPills .t-pill").forEach((b) => {
       b.addEventListener("click", () => pushAiPrompt(b.dataset.q));
