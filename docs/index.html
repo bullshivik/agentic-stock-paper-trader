@@ -73,15 +73,22 @@
       <!-- VIEW 1: 10-YEAR MARKET RESEARCH & AI BULL/BASE/BEAR SCENARIOS  -->
       <!-- ============================================================== -->
       <section id="viewMarket" class="view-pane active">
+        <!-- First-Time Investor 3-Step Guided Strip -->
+        <div class="beginner-strip">
+          <div class="b-step active"><b>Step 1:</b> Pick a company &amp; check its 10-Year Growth vs. Worst Drop</div>
+          <div class="b-step"><b>Step 2:</b> Practice a risk-free trade with an automatic Safety Stop-Loss</div>
+          <div class="b-step"><b>Step 3:</b> Fast-forward <code>+1h / +4h / +12h</code> &amp; check your Investor Readiness Score</div>
+        </div>
+
         <div class="market-view-grid">
           <aside class="dock-left">
             <div class="panel">
               <div class="panel-bar">
-                <span>MARKET WATCHLIST (NASDAQ / NYSE)</span>
+                <span>SELECT A SHARE (NASDAQ / NYSE)</span>
                 <span class="mono-muted" id="simTickCounter">Sim: +0h</span>
               </div>
               <div class="quote-ladder" id="quoteLadder"></div>
-              <button type="button" class="jump-trade-btn" id="jumpToTradeBtn">⚡ Simulate 1h–12h Trade on Selected Ticker →</button>
+              <button type="button" class="jump-trade-btn" id="jumpToTradeBtn">⚡ Step 2: Practice Buying / Selling This Share →</button>
             </div>
           </aside>
 
@@ -109,20 +116,20 @@
               <div class="regime-strip" id="regimeStrip"></div>
 
               <div class="chart-stage">
-                <div class="chart-hover-readout" id="chartReadout">Hover chart to inspect 10-year historical closes &amp; moving averages</div>
+                <div class="chart-hover-readout" id="chartReadout">Move your mouse across the chart to see historical share prices &amp; long-term trend lines</div>
                 <svg id="priceSvg" class="price-svg" viewBox="0 0 760 245" preserveAspectRatio="none"></svg>
                 <div class="chart-legend-row">
-                  <span><i class="lg-line price"></i> Close Price</span>
-                  <span><i class="lg-line sma50"></i> Trend MA (Short)</span>
-                  <span><i class="lg-line sma200"></i> Baseline MA (Long)</span>
+                  <span><i class="lg-line price"></i> Share Price</span>
+                  <span><i class="lg-line sma50"></i> Recent Trend (Short Avg)</span>
+                  <span><i class="lg-line sma200"></i> Long-Term Baseline Avg</span>
                 </div>
               </div>
             </div>
 
             <div class="panel">
               <div class="panel-bar">
-                <span>🧠 AI 12-MONTH SCENARIO MODEL (BEST / BASE / WORST CASE)</span>
-                <span class="llm-chip">LiteLLM • 10Y Volatility &amp; Filing Grounded</span>
+                <span>🧠 AI 12-MONTH OUTLOOK — WHAT COULD GO RIGHT OR WRONG?</span>
+                <span class="llm-chip">LiteLLM • Grounded in 10Y History &amp; Company Filings</span>
               </div>
               <div class="scenario-cards" id="scenarioCards"></div>
             </div>
@@ -138,17 +145,17 @@
         <div class="panel sim-bar-panel">
           <div class="sim-bar-flex">
             <div>
-              <div class="sim-bar-title">⏱ INTRADAY MARKET FORWARD SIMULATOR (1h – 12h HORIZON)</div>
-              <div class="mono-muted" id="simClockReadout">Advance market time by +1h, +4h, or +12h using signal-calibrated drift &amp; hourly realized volatility — auto-triggers Limit &amp; Stop-Loss orders.</div>
+              <div class="sim-bar-title">⏱ STEP 3: FAST-FORWARD THE MARKET (+1h / +4h / +12h) TO TEST YOUR TRADE</div>
+              <div class="mono-muted" id="simClockReadout">Place a virtual trade below, then click +1h, +4h, or +12h to see how real market volatility &amp; your Safety Stop-Loss perform.</div>
             </div>
             <div class="term-controls">
-              <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Auto-Tick</button>
-              <button class="sim-btn horizon" id="step1hBtn" type="button" title="Simulate next 1 trading hour">⏩ +1h</button>
-              <button class="sim-btn horizon" id="step4hBtn" type="button" title="Simulate next 4 trading hours">⏩ +4h</button>
-              <button class="sim-btn horizon" id="step12hBtn" type="button" title="Simulate next 12 trading hours (~2 sessions)">⏩ +12h</button>
-              <button class="sim-btn down-shock" id="shockDownBtn" type="button">-3% Shock</button>
-              <button class="sim-btn up-shock" id="shockUpBtn" type="button">+3% Rally</button>
-              <button class="sim-btn subtle" id="stepTickBtn" type="button">+1 Tick</button>
+              <button class="sim-btn" id="liveSimToggleBtn" type="button">▶ Auto-Play</button>
+              <button class="sim-btn horizon" id="step1hBtn" type="button" title="Fast-forward 1 market hour">⏩ +1h</button>
+              <button class="sim-btn horizon" id="step4hBtn" type="button" title="Fast-forward 4 market hours">⏩ +4h</button>
+              <button class="sim-btn horizon" id="step12hBtn" type="button" title="Fast-forward 12 market hours (~2 trading days)">⏩ +12h</button>
+              <button class="sim-btn down-shock" id="shockDownBtn" type="button" title="Test how your Stop-Loss protects you in a sudden drop">-3% Drop</button>
+              <button class="sim-btn up-shock" id="shockUpBtn" type="button" title="Test how your Profit Target locks in gains">+3% Jump</button>
+              <button class="sim-btn subtle" id="stepTickBtn" type="button">+15m</button>
             </div>
           </div>
         </div>
@@ -158,28 +165,28 @@
           <div class="dock-center">
             <div class="panel">
               <div class="panel-bar">
-                <span>ORDER TICKET &amp; 1h–12h PRE-TRADE SIGNAL ESTIMATOR</span>
-                <span class="mono-muted" id="bidAskSpreadLbl">Bid/Ask</span>
+                <span>PRACTICE ORDER TICKET ($100K VIRTUAL MONEY — ZERO REAL RISK)</span>
+                <span class="mono-muted" id="bidAskSpreadLbl">Sell / Buy Price</span>
               </div>
 
               <form id="orderTicketForm" class="ticket-form">
                 <div class="side-toggle">
-                  <button type="button" class="side-btn buy active" id="btnSideBuy">BUY / LONG</button>
-                  <button type="button" class="side-btn sell" id="btnSideSell">SELL / EXIT</button>
+                  <button type="button" class="side-btn buy active" id="btnSideBuy">BUY SHARES (Expect Rise)</button>
+                  <button type="button" class="side-btn sell" id="btnSideSell">SELL SHARES (Take Profit / Exit)</button>
                 </div>
 
                 <div class="field-row three">
-                  <label>Symbol
+                  <label>Company Share
                     <select id="ticketSymbol"></select>
                   </label>
-                  <label>Order Type
+                  <label>How to Buy / Sell
                     <select id="ticketOrderType">
-                      <option value="MARKET">MARKET (Immediate)</option>
-                      <option value="LIMIT">LIMIT (Target Entry/Exit)</option>
-                      <option value="STOP_LOSS">STOP-LOSS (Protection)</option>
+                      <option value="MARKET">Buy/Sell Immediately (Market)</option>
+                      <option value="LIMIT">Wait for My Target Price (Limit)</option>
+                      <option value="STOP_LOSS">Auto-Protect Against Loss (Stop-Loss)</option>
                     </select>
                   </label>
-                  <label>Forecast Horizon
+                  <label>Test Timeframe
                     <select id="ticketHorizon">
                       <option value="1">Next +1 Hour</option>
                       <option value="4" selected>Next +4 Hours</option>
@@ -189,77 +196,91 @@
                 </div>
 
                 <div class="field-row">
-                  <label>Quantity (Shares)
+                  <label>Number of Shares
                     <input type="number" id="ticketQty" min="1" step="1" value="20" required />
                   </label>
-                  <label id="triggerPriceWrap" class="hidden">Trigger Price ($)
+                  <label id="triggerPriceWrap" class="hidden">Your Trigger Price ($)
                     <input type="number" id="ticketTriggerPrice" step="0.01" min="0.01" />
                   </label>
                 </div>
 
-                <!-- 1h-12h Signal-Aligned Win-Rate (60-65%) & Risk/Reward Card -->
+                <label class="bracket-check-row" id="autoBracketWrap">
+                  <input type="checkbox" id="autoBracketChk" checked />
+                  <span>🛡️ <strong>Beginner Safety Net (Recommended):</strong> Automatically set the suggested Profit Target &amp; Safety Stop-Loss (<code>1.6 : 1</code> reward-to-risk) when buying.</span>
+                </label>
+
+                <!-- 1h-12h Signal-Aligned Win-Rate (55-60%) & Plain-English Setup Check -->
                 <div class="intraday-setup-box" id="intradaySetupBox"></div>
 
                 <div class="cost-breakdown" id="ticketBreakdown"></div>
-                <button type="submit" class="submit-order-btn buy" id="submitOrderBtn">SUBMIT MARKET BUY</button>
+                <button type="submit" class="submit-order-btn buy" id="submitOrderBtn">PLACE VIRTUAL BUY ORDER</button>
               </form>
               <div class="status-toast hidden" id="orderToast"></div>
             </div>
 
-            <!-- Ask AI Market Analyst (Moved cleanly into Tab 2) -->
+            <!-- Ask AI Market Analyst (Plain-English Beginner Coach + Filing RAG) -->
             <div class="panel">
               <div class="panel-bar">
-                <span>🎓 ASK AI ANALYST — MARKET TERMS, TRENDS &amp; FILING DRIVERS</span>
+                <span>🎓 ASK YOUR AI MARKET COACH — PLAIN-ENGLISH EXPLANATIONS</span>
                 <span class="llm-chip">LiteLLM + Langfuse @observe</span>
               </div>
               <div class="term-pills" id="quickTermPills">
-                <button class="t-pill" data-q="Explain 10Y CAGR and Max Drawdown for this stock">10Y CAGR &amp; Drawdown</button>
-                <button class="t-pill" data-q="Explain Golden Cross (SMA-50 vs SMA-200) and current trend">SMA Golden Cross</button>
-                <button class="t-pill" data-q="What does RSI-14 and Annualized Volatility tell us right now?">RSI-14 &amp; Volatility</button>
-                <button class="t-pill" data-q="Explain Bid-Ask Slippage, Limit orders, and Stop-Loss orders">Slippage &amp; Stop-Loss</button>
-                <button class="t-pill" data-q="Summarize key filing revenue drivers and risks for this company">Filing Catalysts &amp; Risks</button>
+                <button class="t-pill" data-q="Explain 10Y CAGR and Max Drawdown in simple terms">What is 10Y Growth &amp; Worst Drop?</button>
+                <button class="t-pill" data-q="Explain Golden Cross (SMA-50 vs SMA-200) and current trend">Is This Share in an Uptrend?</button>
+                <button class="t-pill" data-q="What does RSI-14 and Annualized Volatility tell a beginner?">Is It Overpriced or Risky Right Now?</button>
+                <button class="t-pill" data-q="Explain Bid-Ask Slippage, Limit orders, and Stop-Loss orders">How Do Stop-Loss &amp; Limit Orders Protect Me?</button>
+                <button class="t-pill" data-q="Summarize key filing revenue drivers and risks for this company">How Does This Company Make Money?</button>
               </div>
               <div class="ai-console" id="aiConsole">
-                <div class="console-hint">Click a concept pill above or ask any question about market terms, indicators, or your active trade setup.</div>
+                <div class="console-hint">New to the share market? Click any question button above or type any term (RSI, Stop-Loss, CAGR) for a simple explanation using live company numbers.</div>
               </div>
               <form class="console-form" id="aiQueryForm">
-                <input type="text" id="aiQueryInput" placeholder="Ask AI Analyst about RSI, CAGR, Stop-Loss sizing, or company catalysts..." required />
-                <button type="submit" class="exec-btn">Ask AI Analyst</button>
+                <input type="text" id="aiQueryInput" placeholder="Ask in plain English: e.g., 'Should I use a Stop-Loss?' or 'What is RSI?'..." required />
+                <button type="submit" class="exec-btn">Ask AI Coach</button>
               </form>
             </div>
           </div>
 
-          <!-- Column B: Virtual Account, Risk Guardrails & Execution Blotters -->
+          <!-- Column B: Investor Readiness Scorecard + Virtual Account + Blotters -->
           <div class="dock-right">
+            <!-- NEW: First-Time Investor Readiness & Discipline Scorecard -->
+            <div class="panel readiness-panel">
+              <div class="panel-bar">
+                <span>🧭 YOUR MARKET READINESS &amp; HABIT SCORE</span>
+                <span class="guard-pill" id="readinessBadge">Score: 85/100</span>
+              </div>
+              <div id="readinessBox"></div>
+            </div>
+
             <div class="panel">
               <div class="panel-bar">
-                <span>VIRTUAL ACCOUNT ($100K PAPER) &amp; RISK METRICS</span>
-                <span class="guard-pill" id="cooldownBadge">🔒 24h Lock</span>
+                <span>YOUR $100,000 VIRTUAL WALLET</span>
+                <span class="guard-pill" id="cooldownBadge">🔒 24h Anti-Impulse Lock</span>
               </div>
               <div class="acct-grid" id="accountGrid"></div>
               <div class="alloc-bar-wrap">
-                <div class="alloc-labels"><span id="investedPctLbl">Invested: 0%</span><span id="cashPctLbl">Cash: 100%</span></div>
+                <div class="alloc-labels"><span id="investedPctLbl">In Shares: 0%</span><span id="cashPctLbl">Safe Cash: 100%</span></div>
                 <div class="alloc-track"><div class="alloc-fill" id="allocBarFill" style="width:0%"></div></div>
               </div>
               <div id="riskAlertsBox"></div>
               <div class="cooldown-footer">
-                <button class="term-action-btn danger" id="resetWalletBtn" type="button">Reset $100k Balance</button>
-                <button class="term-action-btn" id="unlockCooldownBtn" type="button" title="Simulate +24h elapsed">+24h Clock</button>
+                <button class="term-action-btn danger" id="resetWalletBtn" type="button">Reset to $100k</button>
+                <button class="term-action-btn" id="unlockCooldownBtn" type="button" title="Simulate waiting 24 hours">+24h Wait</button>
               </div>
               <div class="status-toast hidden" id="walletToast"></div>
             </div>
 
             <div class="panel">
               <div class="panel-bar">
-                <span>OPEN POSITIONS (<span id="posCount">0</span>)</span>
-                <span class="mono-muted">Mark-to-Market</span>
+                <span>SHARES YOU CURRENTLY HOLD (<span id="posCount">0</span>)</span>
+                <span class="mono-muted">Live Profit / Loss</span>
               </div>
               <div class="blotter-box" id="positionsBox"></div>
             </div>
 
             <div class="panel">
               <div class="panel-bar">
-                <span>WORKING LIMIT / STOP ORDERS (<span id="workCount">0</span>)</span>
+                <span>ACTIVE SAFETY STOPS &amp; TARGETS (<span id="workCount">0</span>)</span>
                 <span class="mono-muted">Auto-Triggers on +1h/+4h/+12h</span>
               </div>
               <div class="blotter-box" id="workingOrdersBox"></div>
@@ -267,8 +288,8 @@
 
             <div class="panel">
               <div class="panel-bar">
-                <span>EXECUTION BLOTTER (<span id="fillsCount">0</span>)</span>
-                <span class="mono-muted">5 bps Slip + $1 Fee</span>
+                <span>YOUR COMPLETED TRADES (<span id="fillsCount">0</span>)</span>
+                <span class="mono-muted">Includes Realistic $1 Fee</span>
               </div>
               <div class="blotter-box" id="fillsBox"></div>
             </div>
@@ -324,6 +345,6 @@
     </main>
   </div>
 
-  <script src="./app.js?v=3"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

@@ -83,6 +83,6 @@ def test_fastapi_endpoints():
     setup = client.post("/trades/intraday-setup", json={"symbol": "MSFT", "side": "BUY", "qty": 20, "horizon_hours": 4})
     assert setup.status_code == 200
     body = setup.json()
-    assert 60.0 <= body["win_probability_pct"] <= 66.0
+    assert 55.0 <= body["win_probability_pct"] <= 60.0
     assert body["target_price"] > body["entry_price"] > body["suggested_stop_price"]
     assert client.post("/wallet/reset").status_code == 429
